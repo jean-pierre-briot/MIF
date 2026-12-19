@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MIF Release 0.3.1 — Rendering</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Music Interaction Framework</p>
+      <h1>Release 0.3.1 — First metric renderings</h1>
+      <p>Un même résultat scientifique, présenté comme mesure puis comme jauge.</p>
+    </header>
+
+    <section aria-labelledby="dashboard-title">
+      <h2 id="dashboard-title">Metrics dashboard</h2>
+      <div id="metrics-dashboard" class="mif-dashboard" aria-live="polite"></div>
+    </section>
+
+    <section class="legacy-demo" aria-labelledby="analysis-title">
+      <h2 id="analysis-title">Architectural scenario</h2>
+      <button id="run-analysis" type="button">Run analysis</button>
+      <pre id="output" aria-live="polite">Prêt.</pre>
+    </section>
+  </main>
+  <script type="module" src="./dist/app/main.js"></script>
+</body>
+</html>

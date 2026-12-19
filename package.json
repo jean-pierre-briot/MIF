@@ -1,0 +1,38 @@
+{
+  "name": "music-interaction-framework-reference-kernel",
+  "version": "0.4.0-alpha.7-investigation.2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node dist/test/model-kernel-test.js && node dist/test/metric-trajectory-test.js && node dist/test/serialization-validation-test.js && node dist/test/midi-parser-test.js && node dist/test/midi-adapters-test.js && node dist/test/midi-import-document-test.js && node dist/test/silence-segmenter-test.js && node dist/test/interaction-reconstruction-test.js && node dist/test/interaction-pipeline-test.js && node dist/test/reconstruction-profiles-test.js && node dist/test/music-descriptors-test.js && node dist/test/interaction-pairing-test.js && node dist/test/session-analysis-test.js && node dist/test/metrics-view-model-test.js && node dist/test/trajectory-summary-test.js && node dist/test/playback-view-model-test.js && node dist/test/interpretation-draft-test.js && node dist/test/justification-history-test.js && node dist/test/temporal-recognition-justification-test.js && node dist/test/document-snapshot-history-test.js && node dist/test/metrics-report-ux-test.js && node dist/test/document-loader-test.js && node dist/test/persisted-analysis-projection-test.js && node dist/test/workspace-import-test.js && node dist/test/workspace-report-test.js && node dist/test/workspace-history-persistence-test.js && node dist/test/knowledge-inspector-test.js && node dist/test/workspace-knowledge-api-test.js && node dist/test/allen-thirteen-relations-test.js && node dist/test/temporal-relation-claim-draft-test.js && node dist/test/review-editor-ergonomics-test.js && node dist/test/temporal-situation-recognition-test.js && node dist/test/workspace-temporal-pattern-api-test.js && node dist/test/temporal-pattern-editor-ui-test.js && node dist/test/interaction-timeline-test.js && node dist/test/workspace-interaction-timeline-api-test.js && node dist/test/interaction-timeline-ui-test.js && node dist/test/multi-producer-midi-test.js && node dist/test/multi-track-producer-grouping-test.js && node dist/test/metric-evolution-rules-test.js && node dist/test/investigation-next-test.js && node dist/test/investigation-next2-test.js",
+    "demo": "npm run build && node dist/app/demo.js",
+    "demo:allen:why": "npm run build && node dist/app/demo-allen-why.js",
+    "demo:snapshot:history": "npm run build && node dist/app/demo-snapshot-history.js",
+    "demo:json": "npm run build && node dist/app/export-json.js",
+    "demo:midi": "npm run build && node dist/app/demo-midi.js",
+    "demo:midi:json": "npm run build && node dist/app/export-midi-json.js",
+    "demo:interaction": "npm run build && node dist/app/demo-interaction.js",
+    "demo:interaction:json": "npm run build && node dist/app/export-interaction-json.js",
+    "import:midi": "npm run build && node dist/app/import-midi.js",
+    "reconstruct:midi": "npm run build && node dist/app/reconstruct-midi.js",
+    "demo:analysis": "npm run build && node dist/app/demo-analysis.js",
+    "demo:analysis:json": "npm run build && node dist/app/export-analysis-json.js",
+    "demo:metrics-view": "npm run build && node dist/app/export-metrics-view-json.js",
+    "demo:files": "npm run build && mkdir -p examples && node dist/app/export-demo-files.js",
+    "analyze:midi": "npm run build && node dist/app/analyze-midi.js",
+    "merge:interpretation": "npm run build && node dist/app/merge-interpretation.js",
+    "demo:review": "npm run build && node dist/app/demo-review.js",
+    "project:metrics-view": "npm run build && node dist/app/project-metrics-view.js",
+    "validate:mif": "npm run build && node dist/app/validate-mif.js",
+    "inspect:mif": "npm run build && node dist/app/inspect-mif.js",
+    "workspace": "npm run build && node dist/app/workspace-server.js",
+    "demo:allen:13": "npm run build && node dist/app/demo-allen-thirteen.js",
+    "demo:patterns": "npm run build && node dist/app/demo-temporal-patterns.js",
+    "demo:timeline": "npm run build && node dist/app/demo-interaction-timeline.js"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  }
+}

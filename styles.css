@@ -1,0 +1,23 @@
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color-scheme: light dark;
+  line-height: 1.5;
+}
+
+body { margin: 0; padding: 2rem; background: Canvas; color: CanvasText; }
+main { max-width: 960px; margin: 0 auto; }
+header { margin-bottom: 2.5rem; }
+.eyebrow { margin-bottom: .25rem; font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .7; }
+h1, h2, p { margin-top: 0; }
+section { margin-top: 2rem; }
+
+.mif-dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+.mif-card { padding: 1.25rem; border: 1px solid color-mix(in srgb, CanvasText 16%, transparent); border-radius: .8rem; background: color-mix(in srgb, Canvas 94%, CanvasText 6%); box-shadow: 0 .35rem 1.2rem color-mix(in srgb, CanvasText 8%, transparent); }
+.mif-card__label { margin-bottom: .5rem; font-size: 1rem; font-weight: 650; }
+.mif-card__description { margin: 1rem 0 0; font-size: .85rem; opacity: .7; }
+.mif-measure__value, .mif-gauge__value { margin-bottom: .8rem; font-size: 2.15rem; font-weight: 750; letter-spacing: -.025em; }
+.mif-gauge__track { height: .8rem; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, CanvasText 14%, transparent); }
+.mif-gauge__fill { height: 100%; border-radius: inherit; background: currentColor; opacity: .72; }
+.mif-gauge__scale { display: flex; justify-content: space-between; margin-top: .4rem; font-size: .75rem; opacity: .65; }
+button { padding: .7rem 1rem; font: inherit; cursor: pointer; }
+pre { margin-top: 1rem; padding: 1rem; border: 1px solid color-mix(in srgb, CanvasText 18%, transparent); border-radius: .5rem; white-space: pre-wrap; }

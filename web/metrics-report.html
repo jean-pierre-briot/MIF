@@ -1,0 +1,2199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MIF Session Workspace and Participatory Review</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    :root { font-family: Arial, sans-serif; color: #222; }
+    body { margin: 20px; }
+    h1 { margin-bottom: 8px; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 18px; }
+    .workspace-panel { border: 1px solid #aab7c4; border-radius: 10px; padding: 16px; margin: 0 0 22px; background: #f7fafc; }
+    .workspace-panel h2 { margin: 0 0 8px; }
+    .workspace-intro { color: #4f5c68; margin: 0 0 14px; }
+    .workspace-grid { display: grid; grid-template-columns: repeat(4, minmax(150px, 1fr)); gap: 12px; align-items: end; }
+    .workspace-field[hidden], .workspace-source[hidden], .metric-matrix[hidden] { display: none; }
+    .workspace-field { display: grid; gap: 5px; min-width: 0; }
+    .workspace-field label, .workspace-field > span { font-weight: bold; }
+    .workspace-field input, .workspace-field select { min-width: 0; width: 100%; box-sizing: border-box; padding: 7px; }
+    .workspace-source { grid-column: 1 / -1; }
+    .workspace-source-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .workspace-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .workspace-status { margin-top: 12px; padding: 10px 12px; border-left: 4px solid #718096; background: white; white-space: pre-wrap; }
+    .workspace-status.success { border-left-color: #27804b; }
+    .workspace-status.warning { border-left-color: #ad7100; }
+    .workspace-status.failure { border-left-color: #a00; }
+    .track-mapping { border: 1px solid #c8d5e1; border-radius: 8px; background: #fff; padding: 12px; margin-top: 12px; }
+    .track-mapping h3 { margin: 0 0 5px; font-size: 1.02rem; }
+    .track-mapping .mapping-note { font-size: .85rem; color: #53616c; margin: 3px 0 10px; }
+    .track-mapping-rows { display: grid; gap: 8px; }
+    .track-map-row { display: grid; grid-template-columns: minmax(150px, 1.3fr) minmax(110px, .9fr) minmax(130px, 1fr) minmax(140px, 1.1fr);
+      gap: 10px; padding: 9px; align-items: center; background: #f8fafc; border: 1px solid #e1e8ef; border-radius: 6px; }
+    .track-map-row label { display: grid; gap: 4px; font-size: .86rem; }
+    .track-map-row .track-map-include { display: flex; align-items: flex-start; gap: 8px; font-size: .87rem; }
+    .track-map-row .track-map-include input { width: auto; margin-top: 3px; }
+    .track-map-row .track-map-include small { color: #526473; display: block; margin-top: 3px; }
+    .track-map-row input[type=text], .track-map-row select { width: 100%; box-sizing: border-box; padding: 6px; }
+    .track-map-row.is-excluded { opacity: .58; }
+    @media (max-width: 720px) { .track-map-row { grid-template-columns: 1fr; } }
+    .source-preview { margin-top: 10px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.86rem; white-space: pre-wrap; }
+    .workspace-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+    .workspace-links a { color: #245b8a; }
+    .server-indicator { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #eee; font-size: 0.85rem; }
+    .server-indicator.online { background: #dff4e5; color: #176236; }
+    .server-indicator.offline { background: #fde7e7; color: #8a1f1f; }
+    .metadata { color: #555; margin-bottom: 20px; }
+    .section { margin-top: 28px; break-before: auto; }
+    .section-note { color: #555; margin-top: -6px; }
+    .metric-matrix { border: 1px solid #c8d5e1; border-radius: 8px; background: #f7fafc; padding: 12px; margin: 14px 0; }
+    .metric-matrix summary { cursor: pointer; font-weight: bold; }
+    .metric-matrix-scroll { overflow: auto; max-height: 470px; margin: 10px 0; }
+    .metric-matrix table { border-collapse: separate; border-spacing: 0; min-width: 100%; font-size: .85rem; background: white; }
+    .metric-matrix th, .metric-matrix td { border-right: 1px solid #dce3ea; border-bottom: 1px solid #dce3ea; text-align: center; padding: 6px 9px; min-width: 100px; }
+    .metric-matrix th { background: #edf2f7; }
+    .metric-matrix thead th { position: sticky; top: 0; z-index: 2; }
+    .metric-matrix th:first-child { position: sticky; left: 0; text-align: left; min-width: 210px; max-width: 260px; z-index: 1; }
+    .metric-matrix thead th:first-child { z-index: 3; }
+    .metric-matrix input[type=checkbox] { width: 1.05rem; height: 1.05rem; accent-color: #24618e; vertical-align: middle; }
+    .matrix-unavailable { color: #8a97a3; }
+    .matrix-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .matrix-actions button { padding: 5px 10px; }
+    .regime-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    .regime-table th, .regime-table td { padding: 7px 9px; text-align: left; border-bottom: 1px solid #dce3ea; vertical-align: top; }
+    .chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .chart-card { min-width: 0; height: 360px; border: 1px solid #ddd; border-radius: 6px; }
+    .chart-card.heatmap { grid-column: 1 / -1; height: 430px; }
+    .error { color: #a00; font-weight: bold; }
+    .selection-feedback {
+      position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 10px;
+      align-items: center; justify-content: space-between; margin: 12px 0 18px; padding: 10px 12px;
+      border: 1px solid #9bb7d4; border-radius: 8px; background: #eef6ff; box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .selection-feedback[hidden] { display: none; }
+    .selection-feedback-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .selected-evidence { outline: 3px solid #4477aa; outline-offset: 2px; }
+    .summary-table tbody tr.selected-evidence { outline-offset: -3px; background: #eef6ff; }
+    .summary-wrap { overflow-x: auto; }
+    .summary-table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+    .summary-table th, .summary-table td { border: 1px solid #ddd; padding: 6px 8px; text-align: right; }
+    .summary-table th:first-child, .summary-table td:first-child { text-align: left; min-width: 260px; }
+    .summary-table tbody tr { cursor: pointer; }
+    .summary-table tbody tr:hover { background: #f5f5f5; }
+    .review-layout { display: grid; grid-template-columns: minmax(280px, 0.8fr) minmax(360px, 1.2fr); gap: 20px; }
+    .review-card { border: 1px solid #ccc; border-radius: 8px; padding: 14px; background: #fafafa; }
+    .review-card h3 { margin-top: 0; }
+    .selection-label { font-weight: bold; }
+    .evidence-list { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; word-break: break-all; }
+    .playback-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    .field { display: grid; gap: 4px; margin-bottom: 10px; }
+    .field textarea { min-height: 90px; resize: vertical; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .annotation { border-left: 4px solid #777; padding: 8px 12px; margin: 10px 0; background: white; }
+    .annotation-meta { color: #555; font-size: 0.85rem; }
+    .review-evidence-picker { background: #fff; border: 1px solid #d1dce6; border-radius: 7px; padding: 12px; margin: 10px 0 14px; }
+    .review-evidence-picker .controls { gap: 7px; margin: 6px 0 10px; }
+    .review-evidence-picker .field { margin-bottom: 4px; }
+    .review-evidence-picker select { max-width: 100%; min-width: 0; width: 100%; padding: 6px; }
+    .review-evidence-chips { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+    .review-evidence-chip { display: inline-flex; align-items: center; max-width: 100%; gap: 6px; border: 1px solid #8faabd; border-radius: 6px; background: #eef7ff; padding: 4px 6px; font-size: .83rem; overflow-wrap: anywhere; }
+    .review-evidence-chip span { min-width: 0; }
+    .review-evidence-chip button { border: 0; border-radius: 4px; padding: 0 5px; background: #dceaf5; font-size: 1rem; }
+    .review-feedback { min-height: 1.3em; font-size: .89rem; color: #235d39; margin: 4px 0 0; }
+    .review-feedback.failure { color: #a00; font-weight: bold; }
+    .review-inline-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .review-inline-actions button { font-size: .82rem; }
+    .annotation.editing { border-left-color: #2479aa; background: #eef7ff; }
+    .temporal-pattern-box { border-top: 1px solid #dbe5ec; padding-top: 8px; margin-top: 12px; }
+    .temporal-pattern-box h4 { margin: 6px 0; }
+    .temporal-pattern-item { border-left: 3px solid #769eb1; padding: 9px; margin: 9px 0; background: #f6f9fc; }
+    .temporal-pattern-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .temporal-pattern-buttons button { font-size: .83rem; }
+    .privacy-note { color: #555; font-size: 0.88rem; }
+    /* A small, read-only scientific inspector, separate from the metrics and review editor. */
+    .ki-details > summary { cursor: pointer; font-size: 1.12rem; font-weight: bold; }
+    .ki-details > summary:focus-visible, .ki-claim:focus-visible { outline: 2px solid #327aa8; outline-offset: 3px; }
+    .ki-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin: 14px 0 8px; }
+    .ki-toolbar label { display: grid; gap: 4px; flex: 1 1 250px; font-weight: bold; }
+    .ki-toolbar select { max-width: 100%; padding: 7px; }
+    .ki-select { max-width: 100%; width: 100%; padding: 7px; margin: 4px 0 12px; }
+    .ki-columns { display: grid; grid-template-columns: minmax(230px, 0.85fr) minmax(300px, 1.8fr); gap: 14px; }
+    .ki-column { min-width: 0; padding: 12px; border: 1px solid #d5dee5; background: #fff; border-radius: 8px; }
+    .ki-column h3 { margin: 4px 0 12px; }
+    .ki-column h4 { margin: 8px 0; }
+    .ki-claim { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; box-sizing: border-box; align-items: start;
+      text-align: left; padding: 10px; margin: 0 0 7px; border: 1px solid #c5d1de; background: #fff; border-radius: 6px; }
+    .ki-claim[aria-pressed="true"] { border-color: #256eaa; box-shadow: inset 3px 0 #256eaa; background: #eff7ff; }
+    .ki-claim-title { font-weight: bold; flex: 1 1 120px; overflow-wrap: anywhere; }
+    .ki-status { font-size: 0.8rem; color: #345568; padding: 2px 6px; border-radius: 6px; background: #eef1f4; }
+    .ki-claim-summary { flex-basis: 100%; font-size: .88rem; overflow-wrap: anywhere; }
+    .ki-note { color: #53616c; font-size: 0.88rem; line-height: 1.42; margin: 5px 0; overflow-wrap: anywhere; }
+    .ki-claim-text { line-height: 1.42; overflow-wrap: anywhere; }
+    .ki-subsection { margin: 15px 0 6px; border-top: 1px solid #e1e7ec; padding-top: 8px; }
+    .ki-record, .ki-change { border-left: 3px solid #8ba8be; margin: 8px 0; padding: 7px 10px; background: #f6f9fc; overflow-wrap: anywhere; }
+    .ki-error { color: #a00; }
+    .ki-help { margin: 10px 0 4px; font-size: .88rem; color: #53616c; }
+
+    /* Focus + context. This is a View, not a scientific reconstruction algorithm. */
+    .tl-panel { border: 1px solid #bdccd9; background: #f8fbfd; padding: 13px; border-radius: 10px; margin: 16px 0 20px; }
+    .tl-header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; }
+    .tl-header h3 { margin: 0 0 4px; }
+    .tl-actions { display:flex; flex-wrap:wrap; gap:7px; align-items:center; }
+    .tl-actions label { font-size:.87rem; white-space:nowrap; }
+    .tl-actions button { padding: 5px 9px; }
+    .tl-section-title { color:#384c5b; margin: 11px 0 4px; font-size:.87rem; font-weight: bold; }
+    .tl-canvas { overflow-x:auto; border:1px solid #d7e0e9; background: #fff; border-radius: 7px; }
+    .tl-canvas svg { display:block; width:100%; min-width:570px; }
+    .tl-canvas .tl-seq { cursor:pointer; }
+    .tl-canvas .tl-seq:focus { outline:none; stroke:#193d58; stroke-width:3; }
+    .tl-canvas .tl-grid-line { stroke:#e5eaf0; stroke-width:1; }
+    .tl-notes { display:flex; gap:7px; flex-wrap:wrap; margin-top:8px; }
+    .tl-statement { border-left:3px solid #597f99; background:#fff; padding:6px 9px; font-size:.87rem; max-width:460px; overflow-wrap:anywhere; }
+    .tl-statement.proposed { border-left-style:dashed; font-style:italic; }
+    .tl-statement.contested { border-left-color:#a87944; border-left-style:dotted; }
+    .tl-statement.rejected, .tl-statement.superseded { opacity:.70; border-left-color:#8b9298; }
+    .tl-statement small { font-style:normal; display:block; color:#526371; margin-top:3px; }
+    .tl-legend { color:#536574; font-size:.79rem; margin:5px 0; }
+    .tl-feedback { margin:7px 0 0; font-size:.85rem; color:#526371; }
+    @media (max-width: 900px) {
+      .chart-grid, .review-layout, .form-grid, .workspace-grid, .track-mapping, .ki-columns { grid-template-columns: 1fr; }
+      .chart-card.heatmap { grid-column: auto; }
+    }
+    @page { size: A4 landscape; margin: 8mm; }
+    body.print-a4 { max-width: 277mm; margin: 0 auto; }
+    body.print-a4 .chart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body.print-a4 .chart-card.heatmap { grid-column: 1 / -1; }
+    @media print {
+      body { margin: 0; }
+      .screen-only, .modebar-container, .review-editor, .selection-feedback { display: none !important; }
+      .section { break-before: page; }
+      .section:first-of-type { break-before: auto; }
+      .chart-card { break-inside: avoid; page-break-inside: avoid; height: 82mm; border: 0; }
+      .chart-card.heatmap { height: 115mm; }
+      .chart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5mm; }
+      .summary-table { font-size: 8pt; }
+      .review-layout { display: block; }
+      .review-card { border: 0; padding: 0; background: white; }
+      .annotation { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <h1 id="title">MIF Session Workspace</h1>
+
+  <section id="workspacePanel" class="workspace-panel screen-only">
+    <h2>New session analysis <span id="serverIndicator" class="server-indicator">Checking local server…</span></h2>
+    <p class="workspace-intro">Select Logic Pro or Web Continuator traces, run the complete local MIF pipeline, save the scientific document and metrics view, then display the result automatically.</p>
+    <div class="workspace-grid">
+      <label class="workspace-field">Source type
+        <select id="sourceMode">
+          <option value="two-track">Logic Pro — one multi-track MIDI file</option>
+          <option value="alternating">Web Continuator — folder of alternating MIDI files</option>
+        </select>
+      </label>
+      <label class="workspace-field">Session name
+        <input id="sessionName" type="text" placeholder="Session-01">
+      </label>
+      <label class="workspace-field">Profile
+        <select id="workspaceProfile">
+          <option value="continuator">Continuator</option>
+          <option value="generic">Generic interaction</option>
+          <option value="guided">Guided interaction</option>
+        </select>
+      </label>
+      <label class="workspace-field">MIF segmentation silence (seconds)
+        <input id="silenceThreshold" type="number" min="0" step="0.1" value="1.0">
+      </label>
+      <label id="phraseGapField" class="workspace-field">Web Continuator phrase gap (seconds)
+        <input id="phraseGapSeconds" type="number" min="0" step="0.1" value="1.0">
+      </label>
+      <label id="phraseGapOriginField" class="workspace-field">Phrase gap provenance
+        <select id="phraseGapOrigin">
+          <option value="methodDefault">Web default — unverified</option>
+          <option value="experimentConfiguration">Confirmed experimental value</option>
+          <option value="explicit">Explicit assumption / other value</option>
+        </select>
+      </label>
+      <p id="phraseGapNote" class="section-note workspace-source">Experimental partner setting; independent of the MIF segmentation silence. Does not establish when a generation request was made.</p>
+      <div class="workspace-field workspace-source">
+        <span>Source traces</span>
+        <div class="workspace-source-row">
+          <label id="logicFileLabel">Logic MIDI file <input id="logicFileInput" type="file" accept=".mid,.midi,audio/midi"></label>
+          <label id="continuatorFolderLabel" hidden>Web Continuator folder <input id="continuatorFolderInput" type="file" accept=".mid,.midi,audio/midi" webkitdirectory directory multiple></label>
+        </div>
+        <div id="sourcePreview" class="source-preview">No source selected.</div>
+      </div>
+    </div>
+    <section id="trackMapping" class="track-mapping" hidden aria-label="MIDI track to producer mapping">
+      <h3>MIDI tracks → Producers</h3>
+      <p class="mapping-note">Each MIDI track remains a separate auditable Source. Each track starts with a distinct Producer instance and an automatic label. Select the same instance only to group tracks belonging to one participant. Roles and labels are editable; verify assignments;
+        matching MIDI channels are clues, not proof of common identity.</p>
+      <button id="suggestChannelProducers" type="button">Suggest grouping by MIDI channel (review)</button>
+      <div id="trackMappingRows" class="track-mapping-rows"></div>
+      <p id="trackMappingHint" class="mapping-note" aria-live="polite"></p>
+    </section>
+    <div class="workspace-actions">
+      <button id="analyzeWorkspace" type="button" disabled>Analyze and visualise</button>
+      <label>Open saved metrics view <input id="fileInput" type="file" accept=".json,application/json"></label>
+      <label>Open saved MIF analysis <input id="analysisFileInput" type="file" accept=".json,application/json"></label>
+      <select id="recentSessions" aria-label="Saved workspace sessions"><option value="">Saved sessions…</option></select>
+      <button id="openRecentSession" type="button" disabled>Open session</button>
+    </div>
+    <div id="workspaceStatus" class="workspace-status">The local workspace stores results under <code>workspace/sessions/&lt;session-name&gt;/</code>. All processing remains on this computer.</div>
+    <div id="workspaceLinks" class="workspace-links"></div>
+  </section>
+
+  <div class="controls screen-only">
+    <button id="a4Button" type="button">A4 print preview</button>
+    <button id="printButton" type="button">Print / save PDF</button>
+  </div>
+  <div id="metadata" class="metadata">Select traces above or load a <code>*.metrics-view.json</code> file produced by MIF alpha.7.</div>
+  <div id="error" class="error" aria-live="assertive"></div>
+  <div id="selectionFeedback" class="selection-feedback screen-only" hidden aria-live="polite">
+    <div><strong>Selected evidence:</strong> <span id="selectionFeedbackText">No contribution selected.</span></div>
+    <div class="selection-feedback-actions">
+      <button id="quickPlay" type="button" disabled>Play selected</button>
+      <button id="goToReview" type="button">Go to Linked listening</button>
+    </div>
+  </div>
+
+  <details id="metricMatrixPanel" class="metric-matrix screen-only" open hidden>
+    <summary>Metric display configuration</summary>
+    <p>Select charts by metric (rows) and participant / comparison (columns). A dash means that no such chart exists. This affects display and printing only.</p>
+    <div class="matrix-actions">
+      <button id="metricMatrixAll" type="button">Select all</button>
+      <button id="metricMatrixNone" type="button">Clear all</button>
+      <button id="metricMatrixSuggested" type="button">Suggested view</button>
+      <label><input id="metricMatrixSummaries" type="checkbox" checked> Filter trajectory summaries too</label>
+      <button id="metricMatrixApply" type="button">Apply selection</button>
+      <span id="metricMatrixStatus" role="status"></span>
+    </div>
+    <div id="metricMatrixTable" class="metric-matrix-scroll"></div>
+  </details>
+
+  <section id="onsetRegimeSection" class="section" hidden>
+    <h2>Exploratory onset-spacing regimes</h2>
+    <p class="section-note">Candidate two-phase splits using actual inter-onset intervals (IOIs), not silence durations or clinical assessments. Thresholds are provisional. No claim is created automatically.</p>
+    <div id="onsetRegimeResults" class="summary-wrap"></div>
+  </section>
+
+  <details id="referenceWindowsSection" class="section" hidden>
+    <summary><strong>Historical reference windows</strong></summary>
+    <p id="referenceWindowsNote" class="section-note"></p>
+    <div class="workspace-actions">
+      <label>Target producer <select id="historyTarget"></select></label>
+      <label>Reference producer <select id="historyReference"></select></label>
+      <label>Window preceding target <select id="historyWindow"></select></label>
+    </div>
+    <div id="referenceWindowsResults" class="summary-wrap"></div>
+  </details>
+  <details id="multiRegimeSection" class="section" hidden>
+    <summary><strong>Exploratory multidimensional regimes</strong></summary>
+    <p class="section-note">Search for one common boundary on two or more dimensions: inter-onset interval, register, velocity, note duration and notes per onset. Independent of the onset-spacing rule; no automatic Claim.</p>
+    <div id="multiRegimeResults" class="summary-wrap"></div>
+  </details>
+
+  <details id="overlapEntrySection" class="section" hidden>
+    <summary><strong>Directional MIDI overlap observations</strong></summary>
+    <p id="overlapEntryNote" class="section-note" style="margin-top:8px"></p>
+    <div id="overlapEntryResults" class="summary-wrap"></div>
+  </details>
+
+  <section id="summarySection" class="section" hidden>
+    <h2>Trajectory summaries</h2>
+    <p class="section-note">Descriptive summaries only. No direction of change is intrinsically positive or negative.</p>
+    <div id="summaryTable" class="summary-wrap"></div>
+  </section>
+
+  <main id="report"></main>
+
+  <section id="reviewSection" class="section" hidden>
+    <h2>Linked listening and co-interpretation</h2>
+    <p class="section-note">A chart click selects evidence only. Use the playback controls here to listen, then record an explicit Claim when appropriate.</p>
+    <section id="interactionTimeline" class="tl-panel screen-only" hidden aria-label="Interaction timeline">
+      <div class="tl-header">
+        <div><h3>Interaction timeline</h3>
+          <p class="ki-note">Focus on your selected evidence; the overview keeps the full session in view. Agent labels follow recorded attributions.</p>
+        </div>
+        <div class="tl-actions">
+          <button id="tlFocusEvidence" type="button" disabled>Focus selected evidence</button>
+          <button id="tlZoomIn" type="button" disabled aria-label="Zoom in timeline">Zoom +</button>
+          <button id="tlZoomOut" type="button" disabled aria-label="Zoom out timeline">Zoom −</button>
+          <label><input id="tlShowContext" type="checkbox"> Include surrounding sequences</label>
+        </div>
+      </div>
+      <p id="tlMessage" class="tl-feedback" role="status" aria-live="polite"></p>
+      <div class="tl-section-title">Whole session · click to move the detailed window</div>
+      <div id="tlOverview" class="tl-canvas" aria-label="Entire session overview"></div>
+      <div class="tl-section-title">Selected evidence · detailed view</div>
+      <div id="tlDetail" class="tl-canvas" aria-label="Temporal detail for selected evidence"></div>
+      <div id="tlRelations" class="tl-notes" aria-label="Selected temporal relations"></div>
+      <div id="tlStatements" class="tl-notes" aria-label="Recorded and draft statements"></div>
+      <p class="tl-legend">Solid line = supported; <em>dashed/italic = proposed</em>; dotted = contested. These are evaluation statuses, not proof of causality. Click a detailed sequence to add its reference to the review draft.</p>
+    </section>
+    <div class="review-layout">
+      <div class="review-card">
+        <h3>Selected evidence</h3>
+        <div id="selectionDescription">No evidence selected.</div>
+        <div id="evidenceList" class="evidence-list"></div>
+        <div class="playback-actions screen-only">
+          <button id="playPrimary" type="button" disabled>Play contribution</button>
+          <button id="playReference" type="button" disabled>Play reference</button>
+          <button id="playTarget" type="button" disabled>Play target</button>
+          <button id="playPair" type="button" disabled>Play pair</button>
+          <button id="stopPlayback" type="button">Stop</button>
+        </div>
+        <p class="privacy-note">The browser synthesises MIDI notes locally. No audio or annotation is uploaded by this page.</p>
+      </div>
+
+      <div class="review-card review-editor screen-only">
+        <h3>Add a statement or hypothesis</h3>
+        <p class="ki-note">MIF represents both descriptive findings and hypotheses internally as <code>Claims</code>. Their status and evidence relation express their different scientific roles.</p>
+        <div class="review-evidence-picker">
+          <label class="field">Find a relation (type or sequence ID)
+            <input id="reviewRelationFilter" type="search" placeholder="e.g. overlaps" autocomplete="off">
+          </label>
+          <label class="field">Temporal evidence from the current session
+            <select id="reviewTemporalEvidence" aria-label="Select a temporal relation as evidence" disabled>
+              <option value="">No archived temporal relations available</option>
+            </select>
+          </label>
+          <div class="controls screen-only">
+            <button id="reviewUseTemporalEvidence" type="button" disabled>Use instead</button>
+            <button id="reviewAppendTemporalEvidence" type="button" disabled>Add to evidence</button>
+            <button id="reviewClearEvidence" type="button" disabled>Clear evidence</button>
+          </div>
+          <div id="reviewEvidenceSelected" class="review-evidence-chips" aria-live="polite">No evidence selected for this statement.</div>
+          <p id="reviewEvidenceHint" class="ki-note">Open a saved session to choose temporal relations here, or select a point in a chart.</p>
+          <div class="temporal-pattern-box screen-only">
+            <h4>Recognize a temporal configuration</h4>
+            <p class="ki-note">Select three archived temporal relations (before, overlaps, before) in any order. The recognizer verifies the archived intervals and proposes statements for review; it never records a causal conclusion automatically.</p>
+            <button id="recognizePattern" type="button" disabled>Recognize selected relations</button>
+            <p id="patternFeedback" class="ki-note" role="status" aria-live="polite"></p>
+            <div id="patternResults"></div>
+          </div>
+        </div>
+        <div class="form-grid">
+          <label class="field">Author or pseudonym
+            <input id="authorLabel" type="text" placeholder="e.g. Participant P01">
+          </label>
+          <label class="field">Perspective
+            <select id="perspective">
+              <option value="participant">Participant</option>
+              <option value="therapist">Therapist</option>
+              <option value="researcher">Researcher</option>
+              <option value="teacher">Teacher</option>
+              <option value="musician">Musician</option>
+              <option value="observer">Observer</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <label class="field">Statement type
+            <select id="statementType">
+              <option value="descriptive-finding">Descriptive finding</option>
+              <option value="hypothesis" selected>Hypothesis</option>
+              <option value="interpretation">Interpretation</option>
+              <option value="other">Other</option>
+              <option value="">Unspecified (legacy)</option>
+            </select>
+          </label>
+          <label class="field">Statement status
+            <select id="claimStatus">
+              <option value="proposed">Proposed</option>
+              <option value="supported">Supported</option>
+              <option value="contested">Contested</option>
+              <option value="undetermined">Undetermined</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </label>
+          <label class="field">Evidence relation
+            <select id="relationType">
+              <option value="contextualises" selected>Contextualises</option>
+              <option value="supports">Supports</option>
+              <option value="qualifies">Qualifies</option>
+              <option value="contradicts">Contradicts</option>
+              <option value="neutral">Neutral</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">Statement / hypothesis
+          <textarea id="claimContent" placeholder="Describe a finding or propose a possible interpretation, with its scope and limitations."></textarea>
+        </label>
+        <div class="form-grid">
+          <label class="field">Confidence (optional, 0 to 1)
+            <input id="confidence" type="number" min="0" max="1" step="0.05" placeholder="Leave blank unless assessed">
+          </label>
+          <label class="field">Contextual comment (optional)
+            <input id="comment" type="text">
+          </label>
+        </div>
+        <div class="controls">
+          <button id="addAnnotation" type="button">Add statement</button>
+          <button id="cancelAnnotationEdit" type="button" hidden>Cancel editing</button>
+          <button id="exportDraft" type="button" disabled>Export interpretation draft</button>
+        </div>
+        <p id="reviewFeedback" class="review-feedback" role="status" aria-live="polite"></p>
+        <p class="ki-note">Defaults for each new statement: <strong>Proposed</strong>, <strong>Contextualises</strong>, confidence unassigned. Select <strong>Supported</strong> or a numeric confidence only when your method warrants it.</p>
+      </div>
+    </div>
+    <div class="review-card">
+        <h3>Session interpretations — statements and hypotheses in this draft</h3>
+      <div id="annotationList">No Claims recorded in this review.</div>
+    </div>
+  <section id="knowledgePanel" class="workspace-panel screen-only" hidden>
+    <details id="knowledgeDetails" class="ki-details">
+      <summary>Knowledge inspector — Why? / What changed?</summary>
+      <p class="ki-help">Read-only inspection of recorded Claims and their scientific history. Nothing here automatically proves an interpretation or modifies the archived evidence.</p>
+      <div class="ki-toolbar">
+        <strong id="knowledgeSessionLabel">No session selected</strong>
+        <label>Archived version
+          <select id="knowledgeSnapshot" aria-label="Select archived scientific version" disabled></select>
+        </label>
+        <button id="knowledgeRefresh" type="button" disabled>Refresh history</button>
+      </div>
+      <p id="knowledgeMessage" class="ki-help" role="status" aria-live="polite"></p>
+      <div class="ki-columns">
+        <section class="ki-column" aria-label="Claims at selected version">
+          <h3>Claims in this version</h3>
+          <div id="knowledgeClaims"></div>
+          <h3>Temporal recognition</h3>
+          <p class="ki-note">Checks all 13 Allen basic interval relations for new reconstructions. Historical 0.1.0 labels may be broader; no interval composition or constraint solving.</p>
+          <select id="knowledgeRelation" aria-label="Select temporal relation to explain" class="ki-select" disabled></select>
+          <button id="knowledgeUseAsEvidence" type="button" disabled>Use this relation as Claim evidence</button>
+          <p class="ki-note">Copies the relation ID into the unsaved review draft; export and merge the draft to record a Claim.</p>
+          <div id="knowledgeTemporalWhy"></div>
+        </section>
+        <div class="ki-column">
+          <section aria-label="Explanation of selected Claim">
+            <h3>Why? — Evidence and reasoning</h3>
+            <div id="knowledgeWhy"></div>
+          </section>
+          <section aria-label="Changes since recorded parent version">
+            <h3>What changed? — Compared with parent</h3>
+            <div id="knowledgeDiff"></div>
+          </section>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  </section>
+
+<script>
+  const report = document.getElementById("report");
+  const error = document.getElementById("error");
+  let currentView = null;
+  let metricMatrixCells = [];
+  let metricMatrixGroups = [];
+  let chartRenderToken = 0;
+  const suggestedMetricKeys = new Set([
+    "noteCount", "pitchRange", "pitchIntervalEntropy", "chromaDistribution", "responseGap",
+    "referenceNoteCount", "targetNoteCount", "observedChromaSimilarityCosine", "pitchLcsCoverage",
+    "pitchContiguousCoverage", "intervalLcsCoverage"
+  ]);
+  let selectedSource = null;
+  let annotations = [];
+  let draftEvidence = [];
+  let editingAnnotationId = "";
+  let reviewRelations = [];
+  let reviewRelationsDocumentId = "";
+  let audioContext = null;
+  let activeOscillators = [];
+  let selectedVisualElement = null;
+  let workspaceServerOnline = false;
+  let selectedWorkspaceFiles = [];
+  let currentMidiInspection = null;
+
+  // Historical scientific inspection: read-only, and bound to a single archived version.
+  let knowledgeSession = "";
+  let knowledgeHistory = [];
+  let knowledgeEventId = "";
+  let knowledgeSnapshotId = "";
+  let knowledgeLoadToken = 0;
+  let claimLoadToken = 0;
+  let selectedKnowledgeClaimId = "";
+  let temporalLoadToken = 0;
+  let knowledgeDocumentId = "";
+  let verifiedRelationId = "";
+  let patternLoadToken = 0;
+
+  function inspectorElement(tag, className = "", value = "") {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (value !== "") node.textContent = String(value);
+    return node;
+  }
+
+  function inspectorNote(target, text, className = "ki-note") {
+    const node = inspectorElement("p", className, text);
+    target.appendChild(node);
+    return node;
+  }
+
+  function dateText(value) {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString();
+  }
+
+  function statusText(status) {
+    return status ? status[0].toUpperCase() + status.slice(1) : "Unknown";
+  }
+
+  function inspectorRef(value) {
+    return `${value.label || value.id} (${value.entityType || "object"})${value.missing ? " — reference unavailable" : ""}`;
+  }
+
+  function inspectorSection(target, heading, emptyText, records, renderRecord) {
+    const collapsible = heading === "Derivation history";
+    const block = inspectorElement(collapsible ? "details" : "section", "ki-subsection");
+    block.appendChild(inspectorElement(collapsible ? "summary" : "h4", "", `${heading} (${records.length})`));
+    if (!records.length) inspectorNote(block, emptyText);
+    for (const record of records) block.appendChild(renderRecord(record));
+    target.appendChild(block);
+    return block;
+  }
+
+  function inspectorClear(message = "Choose a saved session to explore its scientific history.") {
+    document.getElementById("knowledgePanel").hidden = true;
+    document.getElementById("knowledgeClaims").replaceChildren();
+    document.getElementById("knowledgeWhy").replaceChildren();
+    document.getElementById("knowledgeDiff").replaceChildren();
+    document.getElementById("knowledgeTemporalWhy").replaceChildren();
+    document.getElementById("knowledgeRelation").replaceChildren();
+    document.getElementById("knowledgeRelation").disabled = true;
+    document.getElementById("knowledgeUseAsEvidence").disabled = true;
+    verifiedRelationId = "";
+    knowledgeDocumentId = "";
+    reviewRelations = [];
+    reviewRelationsDocumentId = "";
+    window.mifTimeline?.reset();
+    clearPatternResults();
+    populateReviewRelationPicker();
+    document.getElementById("knowledgeMessage").textContent = message;
+    knowledgeSession = "";
+    knowledgeHistory = [];
+    knowledgeSnapshotId = "";
+    knowledgeEventId = "";
+    selectedKnowledgeClaimId = "";
+    knowledgeLoadToken++;
+    claimLoadToken++;
+    temporalLoadToken++;
+  }
+
+  async function openKnowledgeSession(name) {
+    if (!workspaceServerOnline) return;
+    const token = ++knowledgeLoadToken;
+    claimLoadToken++;
+    temporalLoadToken++;
+    knowledgeSession = name;
+    knowledgeHistory = [];
+    knowledgeSnapshotId = "";
+    knowledgeEventId = "";
+    selectedKnowledgeClaimId = "";
+    verifiedRelationId = "";
+    knowledgeDocumentId = "";
+    reviewRelations = [];
+    reviewRelationsDocumentId = "";
+    window.mifTimeline?.reset();
+    clearPatternResults();
+    populateReviewRelationPicker();
+    document.getElementById("knowledgeUseAsEvidence").disabled = true;
+    const panel = document.getElementById("knowledgePanel");
+    panel.hidden = false;
+    document.getElementById("knowledgeDetails").open = true;
+    document.getElementById("knowledgeSessionLabel").textContent = name;
+    document.getElementById("knowledgeMessage").textContent = "Loading archived session history…";
+    document.getElementById("knowledgeClaims").replaceChildren();
+    document.getElementById("knowledgeWhy").replaceChildren();
+    document.getElementById("knowledgeDiff").replaceChildren();
+    document.getElementById("knowledgeTemporalWhy").replaceChildren();
+    document.getElementById("knowledgeRelation").replaceChildren();
+    document.getElementById("knowledgeRelation").disabled = true;
+    try {
+      const data = await apiJson(`/api/sessions/${encodeURIComponent(name)}/history`);
+      if (token !== knowledgeLoadToken) return;
+      knowledgeHistory = data.history || [];
+      const menu = document.getElementById("knowledgeSnapshot");
+      menu.replaceChildren();
+      for (const event of knowledgeHistory) {
+        const compact = event.snapshotId.slice(7, 19);
+        menu.appendChild(new Option(`${dateText(event.capturedAt)} — ${event.kind} — ${compact}…`, event.eventId));
+      }
+      menu.disabled = !knowledgeHistory.length;
+      document.getElementById("knowledgeRefresh").disabled = false;
+      if (!knowledgeHistory.length) {
+        document.getElementById("knowledgeMessage").textContent = "This session has no archived versions. Older MIF sessions are still readable, but an earlier scientific state cannot be reconstructed retroactively.";
+        inspectorNote(document.getElementById("knowledgeDiff"), "No history exists for this session.");
+        return;
+      }
+      const latest = knowledgeHistory[knowledgeHistory.length - 1];
+      menu.value = latest.eventId;
+      await openKnowledgeVersion(latest.eventId, token);
+    } catch (cause) {
+      if (token === knowledgeLoadToken) document.getElementById("knowledgeMessage").textContent = `History could not be loaded: ${cause.message}`;
+    }
+  }
+
+  async function openKnowledgeVersion(eventId, token = knowledgeLoadToken) {
+    const event = knowledgeHistory.find(item => item.eventId === eventId);
+    if (!event || !knowledgeSession) return;
+    const requestToken = ++knowledgeLoadToken;
+    claimLoadToken++;
+    temporalLoadToken++;
+    knowledgeEventId = event.eventId;
+    knowledgeSnapshotId = event.snapshotId;
+    clearPatternResults();
+    const snapshotPath = `/api/sessions/${encodeURIComponent(knowledgeSession)}/history/sha256-${event.snapshotId.slice(7)}`;
+    document.getElementById("knowledgeClaims").replaceChildren();
+    document.getElementById("knowledgeWhy").replaceChildren();
+    document.getElementById("knowledgeDiff").replaceChildren();
+    document.getElementById("knowledgeTemporalWhy").replaceChildren();
+    verifiedRelationId = "";
+    knowledgeDocumentId = "";
+    document.getElementById("knowledgeUseAsEvidence").disabled = true;
+    const relationMenu = document.getElementById("knowledgeRelation");
+    relationMenu.replaceChildren();
+    relationMenu.disabled = true;
+    document.getElementById("knowledgeMessage").textContent = "Reading and verifying this archived scientific state…";
+    try {
+      const { view } = await apiJson(`${snapshotPath}/knowledge?event=${encodeURIComponent(event.eventId)}`);
+      if (requestToken !== knowledgeLoadToken || knowledgeEventId !== event.eventId) return;
+      knowledgeDocumentId = view.documentId;
+      reviewRelationsDocumentId = view.documentId;
+      reviewRelations = view.temporalRelations || [];
+      populateReviewRelationPicker();
+      // The timeline is a separate snapshot-bound View; an API failure must not affect Claims inspection.
+      void window.mifTimeline?.load(snapshotPath, event.snapshotId, view.documentId);
+      window.mifTimeline?.setEvidence(draftEvidence, currentView?.mifDocumentId);
+      window.mifTimeline?.setDrafts(annotations);
+      const claimsHolder = document.getElementById("knowledgeClaims");
+      document.getElementById("knowledgeMessage").textContent = `Read-only archive · ${dateText(event.capturedAt)} · ${event.kind} · ${view.claims.length} Claim(s) · SHA-256 ${event.snapshotId.slice(7, 19)}…`;
+      if (!view.claims.length) {
+        inspectorNote(claimsHolder, "No interpretation Claims in this version. This is common for a newly imported session.");
+        inspectorNote(document.getElementById("knowledgeWhy"), "No Claim to explain in this archived version.");
+      }
+      const selected = view.claims.some(item => item.id === selectedKnowledgeClaimId)
+        ? selectedKnowledgeClaimId : (view.claims[0]?.id || "");
+      for (const claim of view.claims) {
+        const button = inspectorElement("button", "ki-claim");
+        button.type = "button";
+        button.dataset.claimId = claim.id;
+        button.setAttribute("aria-pressed", String(claim.id === selected));
+        button.appendChild(inspectorElement("span", "ki-claim-title", claim.label));
+        button.appendChild(inspectorElement("span", "ki-status", statusText(claim.status)));
+        if (claim.statementType) button.appendChild(inspectorElement("span", "ki-status", claim.statementType));
+        button.appendChild(inspectorElement("span", "ki-claim-summary", claim.content));
+        button.addEventListener("click", () => showKnowledgeWhy(claim.id));
+        claimsHolder.appendChild(button);
+      }
+      relationMenu.appendChild(new Option("Select a temporal relation…", ""));
+      for (const relation of view.temporalRelations || []) {
+        relationMenu.appendChild(new Option(`${relation.relationType}: ${relation.source} → ${relation.target}`, relation.id));
+      }
+      relationMenu.disabled = !(view.temporalRelations || []).length;
+      if (view.temporalRelationCount > (view.temporalRelations || []).length) {
+        inspectorNote(document.getElementById("knowledgeTemporalWhy"), `Showing the first ${view.temporalRelations.length} of ${view.temporalRelationCount} relations.`);
+      }
+      const diffHolder = document.getElementById("knowledgeDiff");
+      if (view.changesFromParent === null) {
+        inspectorNote(diffHolder, "No recorded parent snapshot for this event. An earlier state cannot be inferred.");
+      } else if (!view.changesFromParent.length) {
+        inspectorNote(diffHolder, "No Claim-level changes relative to the linked parent. Other observations or analysis objects may differ.");
+      } else {
+        for (const change of view.changesFromParent) {
+          const block = inspectorElement("div", "ki-change");
+          block.appendChild(inspectorElement("strong", "", `${change.kind}: ${change.label}`));
+          block.appendChild(inspectorElement("p", "ki-note", `Changed: ${change.changedFields.join(", ")}`));
+          if (change.before?.status !== change.after?.status) {
+            block.appendChild(inspectorElement("p", "", `${change.before?.status || "(absent)"} → ${change.after?.status || "(absent)"}`));
+            if (change.kind === "modified" && !(change.newStatusDecisions || []).length) {
+              inspectorNote(block, "No explicit status-decision reason recorded for this transition.");
+            }
+          }
+          for (const decision of change.newStatusDecisions || []) {
+            inspectorNote(block, `Recorded decision (${dateText(decision.recordedAt)}): ${decision.reason}`);
+          }
+          diffHolder.appendChild(block);
+        }
+      }
+      if (selected) await showKnowledgeWhy(selected);
+    } catch (cause) {
+      if (requestToken === knowledgeLoadToken) document.getElementById("knowledgeMessage").textContent = `Could not inspect archived version: ${cause.message}`;
+    }
+  }
+
+  async function showKnowledgeWhy(claimId) {
+    if (!knowledgeSnapshotId || !knowledgeSession) return;
+    const token = ++claimLoadToken;
+    selectedKnowledgeClaimId = claimId;
+    for (const button of document.querySelectorAll("#knowledgeClaims .ki-claim")) {
+      // Explicitly mark the selected Claim; identifiers need not be CSS-safe.
+      button.setAttribute("aria-pressed", String(button.dataset.claimId === claimId));
+    }
+    const target = document.getElementById("knowledgeWhy");
+    target.replaceChildren(inspectorElement("p", "ki-note", "Tracing the Claim's evidence and justification…"));
+    try {
+      const path = `/api/sessions/${encodeURIComponent(knowledgeSession)}/history/sha256-${knowledgeSnapshotId.slice(7)}/knowledge/claims/${encodeURIComponent(claimId)}`;
+      const { explanation } = await apiJson(path);
+      if (token !== claimLoadToken || !knowledgeSnapshotId || selectedKnowledgeClaimId !== claimId) return;
+      target.replaceChildren();
+      target.appendChild(inspectorElement("h4", "", explanation.claim.label));
+      inspectorNote(target, explanation.claim.content, "ki-claim-text");
+      inspectorNote(target, `Statement type: ${explanation.claim.statementType || "unspecified"}. Status in this version: ${explanation.claim.status}. A status is not a certificate of truth.`, "ki-note");
+      if (explanation.reviewerNote) inspectorNote(target, `Review note (not a formal Justification): ${explanation.reviewerNote}`, "ki-note");
+      inspectorNote(target, `Attributed to: ${inspectorRef(explanation.responsibleAgent)}`, "ki-note");
+      if (explanation.scope.length) inspectorNote(target, `Scope: ${explanation.scope.map(inspectorRef).join("; ")}`, "ki-note");
+      inspectorSection(target, "Confidence assessments", "No separately recorded confidence assessment.", explanation.confidence, item => {
+        const block = inspectorElement("div", "ki-record");
+        block.appendChild(inspectorElement("strong", "", `${item.value} (${item.scale})`));
+        inspectorNote(block, `Assessment by: ${inspectorRef(item.responsibleAgent)}`);
+        return block;
+      });
+      inspectorSection(target, "Evidence relations", "No evidence relation recorded.", explanation.evidence, item => {
+        const block = inspectorElement("div", "ki-record");
+        block.appendChild(inspectorElement("strong", "", item.relationType));
+        block.appendChild(inspectorElement("div", "", inspectorRef(item.source)));
+        return block;
+      });
+      inspectorSection(target, "Explicit justifications", "No explicit Justification recorded. Evidence links alone do not establish the reasoning.", explanation.justifications, item => {
+        const block = inspectorElement("div", "ki-record");
+        block.appendChild(inspectorElement("strong", "", item.reasoning));
+        if (item.limitations) inspectorNote(block, `Limitations: ${item.limitations}`);
+        if (item.premiseClaims.length) inspectorNote(block, `Premises: ${item.premiseClaims.map(inspectorRef).join("; ")}`);
+        if (item.method) inspectorNote(block, `Method: ${inspectorRef(item.method)}`);
+        return block;
+      });
+      inspectorSection(target, "Alternative and related Claims", "No Claim relation recorded.", explanation.relatedClaims, item => {
+        const block = inspectorElement("div", "ki-record");
+        block.appendChild(inspectorElement("strong", "", item.relationType));
+        block.appendChild(inspectorElement("div", "", inspectorRef(item.otherClaim)));
+        return block;
+      });
+      inspectorSection(target, "Recorded status decisions", "No explicit status revision recorded.", explanation.statusRevisions, item => {
+        const block = inspectorElement("div", "ki-record");
+        block.appendChild(inspectorElement("strong", "", `${item.fromStatus} → ${item.toStatus} · ${dateText(item.recordedAt)}`));
+        inspectorNote(block, item.reason);
+        inspectorNote(block, `Reviewer: ${inspectorRef(item.responsibleAgent)}`);
+        return block;
+      });
+      const provenance = explanation.provenance;
+      const lineage = inspectorSection(target, "Derivation history", "No upstream Derivation linked through this Claim's evidence.", provenance.derivations, item => {
+        const block = inspectorElement("div", "ki-record");
+        block.appendChild(inspectorElement("strong", "", item.derivationType));
+        inspectorNote(block, `${inspectorRef(item.derived)} ← ${item.inputs.map(inspectorRef).join("; ")}`);
+        return block;
+      });
+      if (provenance.leaves.length) inspectorNote(lineage, `Provenance leaves: ${provenance.leaves.map(inspectorRef).join("; ")}`);
+    } catch (cause) {
+      if (token === claimLoadToken) target.replaceChildren(inspectorElement("p", "ki-error", `Why? unavailable: ${cause.message}`));
+    }
+  }
+
+  async function showTemporalWhy(relationId) {
+    const token = ++temporalLoadToken;
+    verifiedRelationId = "";
+    document.getElementById("knowledgeUseAsEvidence").disabled = true;
+    const target = document.getElementById("knowledgeTemporalWhy");
+    target.replaceChildren();
+    if (!relationId || !knowledgeSnapshotId || !knowledgeSession) return;
+    inspectorNote(target, "Replaying the recorded recognition criterion…");
+    try {
+      const path = `/api/sessions/${encodeURIComponent(knowledgeSession)}/history/sha256-${knowledgeSnapshotId.slice(7)}/knowledge/relations/${encodeURIComponent(relationId)}`;
+      const { explanation } = await apiJson(path);
+      if (token !== temporalLoadToken || !knowledgeSnapshotId || document.getElementById("knowledgeRelation").value !== relationId) return;
+      target.replaceChildren();
+      const block = inspectorElement("div", "ki-record");
+      block.appendChild(inspectorElement("strong", "", `${explanation.relation.relationType}: ${explanation.outcome}`));
+      if (explanation.sourceExtent && explanation.targetExtent) {
+        const a = explanation.sourceExtent, b = explanation.targetExtent;
+        inspectorNote(block, `A = [${a.startSeconds}, ${a.endSeconds}] s; B = [${b.startSeconds}, ${b.endSeconds}] s`);
+      }
+      if (explanation.criterion) {
+        inspectorNote(block, `Rule: ${explanation.criterion.predicate}`);
+        for (const c of explanation.criterion.comparisons) {
+          inspectorNote(block, `${c.left} ${c.operator} ${c.right} — ${c.satisfied ? "true" : "false"}`);
+        }
+      }
+      if (explanation.methodVersion) inspectorNote(block, `Method: ${explanation.methodVersion.implementation} ${explanation.methodVersion.version}`);
+      for (const reason of explanation.reasons || []) inspectorNote(block, reason);
+      target.appendChild(block);
+      verifiedRelationId = explanation.relation.id;
+      document.getElementById("knowledgeUseAsEvidence").disabled = !(currentView?.mifDocumentId &&
+        currentView.mifDocumentId === knowledgeDocumentId);
+    } catch (cause) {
+      if (token === temporalLoadToken) target.replaceChildren(inspectorElement("p", "ki-error", `Recognition explanation unavailable: ${cause.message}`));
+    }
+  }
+
+  document.getElementById("knowledgeRelation").addEventListener("change", event => showTemporalWhy(event.target.value));
+  document.getElementById("knowledgeUseAsEvidence").addEventListener("click", () => {
+    if (!verifiedRelationId || !currentView || currentView.mifDocumentId !== knowledgeDocumentId) return;
+    const selected = document.getElementById("knowledgeRelation");
+    const relationLabel = selected.options[selected.selectedIndex]?.textContent || verifiedRelationId;
+    updateSelection({ resultId: verifiedRelationId }, `Archived temporal relation: ${relationLabel}`);
+    document.getElementById("claimContent").focus();
+    document.getElementById("reviewSection").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  document.getElementById("knowledgeSnapshot").addEventListener("change", event => openKnowledgeVersion(event.target.value));
+  document.getElementById("knowledgeRefresh").addEventListener("click", () => { if (knowledgeSession) openKnowledgeSession(knowledgeSession); });
+
+  function waitForLayout() {
+    return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  }
+
+  async function resizePlots() {
+    await waitForLayout();
+    for (const plot of document.querySelectorAll(".js-plotly-plot")) {
+      try { Plotly.Plots.resize(plot); } catch (cause) { console.warn(cause); }
+    }
+  }
+
+  function traceForChart(chart) {
+    if (chart.kind === "heatmap") {
+      return { type: "heatmap", x: chart.x, y: chart.y, z: chart.z, hoverongaps: false };
+    }
+    return {
+      type: chart.kind === "line" ? "scatter" : "bar",
+      mode: chart.kind === "line" ? "lines+markers" : undefined,
+      x: chart.x,
+      y: chart.y,
+      connectgaps: false
+    };
+  }
+
+  function finiteText(value, digits = 4) {
+    if (value === null || value === undefined || !Number.isFinite(Number(value))) return "—";
+    const number = Number(value);
+    return Math.abs(number) >= 1000 ? number.toExponential(3) : Number(number.toFixed(digits)).toString();
+  }
+
+  function evidenceIds(source) {
+    if (!source) return [];
+    return [...new Set([
+      source.resultId,
+      source.trajectoryId,
+      source.summaryResultId,
+      source.sequenceId,
+      source.referenceSequenceId,
+      source.targetSequenceId
+    ].filter(Boolean))];
+  }
+
+  function sequenceIds(source) {
+    if (!source) return [];
+    return [...new Set([source.sequenceId, source.referenceSequenceId, source.targetSequenceId].filter(Boolean))];
+  }
+
+  function sourceIndexFromPoint(point) {
+    if (Array.isArray(point.pointNumber)) return point.pointNumber[1];
+    if (Number.isInteger(point.pointNumber)) return point.pointNumber;
+    if (Number.isInteger(point.pointIndex)) return point.pointIndex;
+    return 0;
+  }
+
+  function playbackMap() {
+    return new Map((currentView?.playbackSequences || []).map(sequence => [sequence.sequenceId, sequence]));
+  }
+
+  function setReviewFeedback(message, failure = false) {
+    const node = document.getElementById("reviewFeedback");
+    node.textContent = message;
+    node.classList.toggle("failure", failure);
+  }
+
+  function populateReviewRelationPicker() {
+    const menu = document.getElementById("reviewTemporalEvidence");
+    const previous = menu.value;
+    const sameDocument = !!(currentView?.mifDocumentId && currentView.mifDocumentId === reviewRelationsDocumentId);
+    const candidates = sameDocument ? reviewRelations : [];
+    const filter = document.getElementById("reviewRelationFilter").value.trim().toLowerCase();
+    const available = candidates.filter(item => !filter ||
+      `${item.relationType} ${item.source} ${item.target} ${item.id}`.toLowerCase().includes(filter));
+    menu.replaceChildren(new Option(available.length ? "Choose a temporal relation…" : "No matching archived relations", ""));
+    for (const relation of available) {
+      menu.appendChild(new Option(`${relation.relationType}: ${relation.source} → ${relation.target}`, relation.id));
+    }
+    menu.disabled = !available.length;
+    if (available.some(relation => relation.id === previous)) menu.value = previous;
+    document.getElementById("reviewEvidenceHint").textContent = !sameDocument
+      ? "Open this session in the Knowledge Inspector, or select a metric/chart point."
+      : !candidates.length ? "No temporal relations are available in this archived version. Chart selections can still provide evidence."
+        : !available.length ? "No relation matches this filter. Try another type or clear the filter."
+          : "Choose a relation, then replace the evidence or add it alongside existing evidence. The Inspector remains read-only.";
+    updateReviewRelationButtons();
+  }
+
+  function updateReviewRelationButtons() {
+    const menu = document.getElementById("reviewTemporalEvidence");
+    const canUse = !menu.disabled && !!menu.value;
+    document.getElementById("reviewUseTemporalEvidence").disabled = !canUse;
+    document.getElementById("reviewAppendTemporalEvidence").disabled = !canUse;
+  }
+
+  function selectedReviewRelation() {
+    const menu = document.getElementById("reviewTemporalEvidence");
+    const record = reviewRelations.find(relation => relation.id === menu.value);
+    if (!record || currentView?.mifDocumentId !== reviewRelationsDocumentId) return null;
+    return { id: record.id, label: `${record.relationType}: ${record.source} → ${record.target}` };
+  }
+
+  function clearPatternResults() {
+    patternLoadToken++;
+    document.getElementById("patternFeedback").textContent = "";
+    document.getElementById("patternResults").replaceChildren();
+    window.mifTimeline?.setCandidates([]);
+  }
+
+  /** Rule-based recognition is snapshot-pinned and read-only; results are proposals, not stored Claims. */
+  async function recognizeSelectedPattern() {
+    const ids = draftEvidence.map(item => item.id)
+      .filter(id => reviewRelations.some(relation => relation.id === id));
+    if (ids.length < 3 || !knowledgeSnapshotId || !knowledgeSession ||
+      currentView?.mifDocumentId !== reviewRelationsDocumentId) {
+      setReviewFeedback("Select three archived temporal relations from the current session first.", true);
+      return;
+    }
+    const token = ++patternLoadToken;
+    const snap = knowledgeSnapshotId;
+    const feedback = document.getElementById("patternFeedback");
+    const holder = document.getElementById("patternResults");
+    feedback.textContent = "Checking the recorded Allen relations and matching temporal Patterns…";
+    holder.replaceChildren();
+    try {
+      const query = ids.map(id => `relation=${encodeURIComponent(id)}`).join("&");
+      const path = `/api/sessions/${encodeURIComponent(knowledgeSession)}/history/sha256-${snap.slice(7)}/knowledge/patterns?${query}`;
+      const { snapshotId, recognition } = await apiJson(path);
+      if (token !== patternLoadToken || knowledgeSnapshotId !== snapshotId) return;
+      window.mifTimeline?.setCandidates(recognition.situations);
+      feedback.textContent = `${recognition.situations.length} temporal configuration(s) recognized in the selected relations. ` +
+        "Recognition does not establish a response, imitation, or forced playback.";
+      if (!recognition.situations.length) inspectorNote(holder,
+        "No matching before–overlaps–before chain. Verify that the three relations form a connected four-sequence configuration, and that each predicate can be replayed.");
+      for (const diagnostic of recognition.diagnostics || []) inspectorNote(holder, `Diagnostic: ${diagnostic}`);
+      recognition.situations.forEach((situation, index) => {
+        const card = inspectorElement("div", "temporal-pattern-item");
+        card.appendChild(inspectorElement("strong", "", `Situation candidate ${index + 1}: before → overlaps → before`));
+        inspectorNote(card, `Four sequences; central overlap ${situation.centralOverlapSeconds.toFixed(3)} s; ` +
+          `producer attribution: ${situation.centralProducerRelation}.`);
+        const seqList = inspectorElement("ol", "ki-note");
+        for (const seq of situation.producers) {
+          const li = inspectorElement("li", "", `${seq.startSeconds.toFixed(3)}–${seq.endSeconds.toFixed(3)} s · ` +
+            `${seq.participantLabel} (${seq.attributionStatus}) · ${seq.sequenceId}`);
+          seqList.appendChild(li);
+        }
+        card.appendChild(seqList);
+        inspectorNote(card, situation.explanation);
+        const buttons = inspectorElement("div", "temporal-pattern-buttons");
+        situation.suggestions.forEach((suggestion, suggestionIndex) => {
+          const button = inspectorElement("button", "", suggestionIndex === 0 ? "Draft descriptive finding" : `Draft hypothesis ${suggestionIndex}`);
+          button.type = "button";
+          button.title = suggestion.content;
+          button.addEventListener("click", () => {
+            const oldIds = draftEvidence.map(item => item.id);
+            if (oldIds.length !== suggestion.evidenceIds.length ||
+              suggestion.evidenceIds.some(id => !oldIds.includes(id))) {
+              setDraftEvidence(suggestion.evidenceIds.map(id => ({ id,
+                label: reviewRelations.find(relation => relation.id === id)?.relationType || id })));
+            }
+            document.getElementById("statementType").value = suggestion.kind;
+            document.getElementById("claimContent").value = suggestion.content;
+            document.getElementById("claimStatus").value = suggestion.proposedStatus;
+            document.getElementById("relationType").value = suggestion.evidenceRelationType;
+            document.getElementById("comment").value = suggestion.comment;
+            document.getElementById("confidence").value = "";
+            document.getElementById("claimContent").focus();
+            setReviewFeedback("A candidate statement was copied into the editor. Review and edit it, then click Add statement; nothing was recorded automatically.");
+          });
+          buttons.appendChild(button);
+        });
+        card.appendChild(buttons);
+        holder.appendChild(card);
+      });
+    } catch (cause) {
+      if (token !== patternLoadToken) return;
+      feedback.textContent = `Pattern recognition unavailable: ${cause.message}`;
+    }
+  }
+
+  document.getElementById("recognizePattern").addEventListener("click", recognizeSelectedPattern);
+
+  window.mifTimelineAddSequenceEvidence = sequence => {
+    if (!currentView?.mifDocumentId || currentView.mifDocumentId !== knowledgeDocumentId) {
+      setReviewFeedback("This archived timeline belongs to a different document; inspect it without adding evidence to the current draft.", true);
+      return;
+    }
+    setDraftEvidence([...draftEvidence, { id: sequence.id,
+      label: `${sequence.label} (${sequence.agentLabel}, ${sequence.startSeconds.toFixed(2)}–${sequence.endSeconds.toFixed(2)} s)` }]);
+    setReviewFeedback(`Selected ${sequence.label} as evidence. Review it before recording any conclusion.`);
+  };
+
+  function setDraftEvidence(items) {
+    const seen = new Set();
+    draftEvidence = items.filter(item => {
+      if (!item.id || seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+    clearPatternResults();
+    renderDraftEvidence();
+    setReviewFeedback("");
+  }
+
+  function renderDraftEvidence() {
+    const holder = document.getElementById("reviewEvidenceSelected");
+    holder.replaceChildren();
+    if (!draftEvidence.length) holder.textContent = "No evidence selected for this statement.";
+    for (const item of draftEvidence) {
+      const chip = inspectorElement("span", "review-evidence-chip");
+      chip.appendChild(inspectorElement("span", "", item.label || item.id));
+      const button = inspectorElement("button", "", "×");
+      button.type = "button";
+      button.setAttribute("aria-label", `Remove evidence ${item.label || item.id}`);
+      button.addEventListener("click", () => setDraftEvidence(draftEvidence.filter(entry => entry.id !== item.id)));
+      chip.appendChild(button);
+      holder.appendChild(chip);
+    }
+    document.getElementById("reviewClearEvidence").disabled = draftEvidence.length === 0;
+    const count = draftEvidence.filter(item => reviewRelations.some(relation => relation.id === item.id)).length;
+    document.getElementById("recognizePattern").disabled = !(knowledgeSnapshotId && knowledgeSession &&
+      currentView?.mifDocumentId === reviewRelationsDocumentId && count >= 3);
+    document.getElementById("selectionDescription").textContent = draftEvidence.length
+      ? `${draftEvidence.length} reference(s) for the next statement:` : "No evidence selected.";
+    document.getElementById("evidenceList").textContent = draftEvidence.map(item => item.id).join("\n");
+    window.mifTimeline?.setEvidence(draftEvidence, currentView?.mifDocumentId);
+  }
+
+  function updateSelection(source, description, visualElement = null) {
+    selectedSource = source;
+    const ids = evidenceIds(source);
+    const sequences = sequenceIds(source);
+    if (selectedVisualElement) selectedVisualElement.classList.remove("selected-evidence");
+    selectedVisualElement = visualElement;
+    if (selectedVisualElement) selectedVisualElement.classList.add("selected-evidence");
+    setDraftEvidence(ids.map(id => ({ id, label: description })));
+    document.getElementById("playPrimary").disabled = !source?.sequenceId;
+    document.getElementById("playReference").disabled = !source?.referenceSequenceId;
+    document.getElementById("playTarget").disabled = !source?.targetSequenceId;
+    document.getElementById("playPair").disabled = sequences.length < 2;
+    document.getElementById("quickPlay").disabled = sequences.length === 0;
+    document.getElementById("selectionFeedbackText").textContent = description;
+    document.getElementById("selectionFeedback").hidden = !ids.length;
+    const menu = document.getElementById("reviewTemporalEvidence");
+    if (!menu.disabled && ids.length === 1 && reviewRelations.some(relation => relation.id === ids[0])) menu.value = ids[0];
+    updateReviewRelationButtons();
+  }
+
+  document.getElementById("reviewTemporalEvidence").addEventListener("change", updateReviewRelationButtons);
+  document.getElementById("reviewRelationFilter").addEventListener("input", populateReviewRelationPicker);
+  document.getElementById("reviewUseTemporalEvidence").addEventListener("click", () => {
+    const relation = selectedReviewRelation();
+    if (!relation) return;
+    updateSelection({ resultId: relation.id }, `Archived temporal relation: ${relation.label}`);
+  });
+  document.getElementById("reviewAppendTemporalEvidence").addEventListener("click", () => {
+    const relation = selectedReviewRelation();
+    if (!relation) return;
+    setDraftEvidence([...draftEvidence, relation]);
+  });
+  document.getElementById("reviewClearEvidence").addEventListener("click", () => {
+    updateSelection(null, "No evidence selected.");
+  });
+
+  function renderSummaries(view, selectedTrajectoryIds = null) {
+    const section = document.getElementById("summarySection");
+    const holder = document.getElementById("summaryTable");
+    const summaries = (view.trajectorySummaries || []).filter(summary => selectedTrajectoryIds === null || selectedTrajectoryIds.has(summary.trajectoryId));
+    section.hidden = summaries.length === 0;
+    holder.replaceChildren();
+    if (!summaries.length) return;
+    const table = document.createElement("table");
+    table.className = "summary-table";
+    table.innerHTML = `<thead><tr>
+      <th>Trajectory</th><th>n</th><th>Initial</th><th>Final</th><th>Change</th><th>Slope</th>
+      <th>Mean</th><th>SD</th><th>Range</th><th>Mean |Δ|</th>
+    </tr></thead>`;
+    const body = document.createElement("tbody");
+    for (const summary of summaries) {
+      const row = document.createElement("tr");
+      for (const value of [summary.title, `${summary.availablePointCount}/${summary.pointCount}`, finiteText(summary.initialValue),
+        finiteText(summary.finalValue), finiteText(summary.netChange), finiteText(summary.globalSlope),
+        finiteText(summary.mean), finiteText(summary.standardDeviation), finiteText(summary.range), finiteText(summary.meanAbsoluteFirstDifference)]) {
+        row.insertCell().textContent = String(value);
+      }
+      row.addEventListener("click", () => updateSelection({
+        trajectoryId: summary.trajectoryId,
+        summaryResultId: summary.summaryResultId
+      }, `Trajectory summary: ${summary.title}`, row));
+      body.appendChild(row);
+    }
+    table.appendChild(body);
+    holder.appendChild(table);
+  }
+
+  function viewValidationError(view) {
+    if (!view || typeof view !== "object" || Array.isArray(view)) {
+      return "The selected file is not a JSON object.";
+    }
+    if (view.entityType === "mif:Document" || (view.observation && view.interaction && view.analysis)) {
+      return "This is a MIF analysis document, not a metrics-view document. Load the associated *.metrics-view.json file.";
+    }
+    if (view.schemaVersion === undefined) {
+      return "This JSON document has no metrics-view schemaVersion. Load a *.metrics-view.json file produced by MIF.";
+    }
+    if (view.schemaVersion !== "mif-metrics-view-0.1" && view.schemaVersion !== "mif-metrics-view-0.2") {
+      return `Unsupported metrics-view schema: ${String(view.schemaVersion)}.`;
+    }
+    return null;
+  }
+
+  const metricKeyFor = chart => chart.metricKey || chart.title;
+  function matrixKey(section, chart) { return JSON.stringify([section.id, chart.id]); }
+
+  function suggestedEntries(view) {
+    const modern = view.sections.some(section => section.charts.some(chart => chart.metricKey === "pitchLcsCoverage"));
+    return new Set(view.sections.flatMap(section => section.charts
+      .filter(chart => !modern || suggestedMetricKeys.has(metricKeyFor(chart)))
+      .map(chart => matrixKey(section,chart))));
+  }
+
+  function refreshMatrixState() {
+    for (const group of metricMatrixGroups) {
+      const count = group.cells.filter(cell => cell.checkbox.checked).length;
+      group.checkbox.checked = count > 0 && count === group.cells.length;
+      group.checkbox.indeterminate = count > 0 && count < group.cells.length;
+      group.checkbox.disabled = group.cells.length === 0;
+    }
+    const count = metricMatrixCells.filter(cell => cell.checkbox.checked).length;
+    document.getElementById("metricMatrixStatus").textContent = `${count} / ${metricMatrixCells.length} charts selected`;
+  }
+
+  function setMatrixSelection(ids) {
+    for (const cell of metricMatrixCells) cell.checkbox.checked = ids.has(cell.key);
+    refreshMatrixState();
+  }
+
+  function buildMetricMatrix(view) {
+    const holder = document.getElementById("metricMatrixTable");
+    const panel = document.getElementById("metricMatrixPanel");
+    holder.replaceChildren(); metricMatrixCells = []; metricMatrixGroups = [];
+    panel.hidden = view.sections.every(section => !section.charts.length);
+    if (panel.hidden) return;
+    const sections = view.sections.filter(section => section.charts.length);
+    const rows = new Map();
+    for (const section of sections) for (const chart of section.charts) {
+      const key = metricKeyFor(chart);
+      if (!rows.has(key)) rows.set(key, chart.title);
+    }
+    const table = document.createElement("table");
+    const header = table.createTHead().insertRow();
+    const makeGroup = (label, cells) => {
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox"; checkbox.setAttribute("aria-label", `Select all: ${label}`);
+      const group = { checkbox, cells };
+      metricMatrixGroups.push(group);
+      checkbox.addEventListener("change", () => {
+        for (const cell of group.cells) cell.checkbox.checked = checkbox.checked;
+        refreshMatrixState();
+      });
+      return checkbox;
+    };
+    const columnGroups = new Map(sections.map(section => [section.id, []]));
+    const headMetric = document.createElement("th"); headMetric.scope = "col"; headMetric.textContent = "Metric";
+    header.appendChild(headMetric);
+    for (const section of sections) {
+      const th = document.createElement("th"); th.scope = "col";
+      th.appendChild(makeGroup(section.title, columnGroups.get(section.id)));
+      th.appendChild(document.createTextNode(" " + section.title)); header.appendChild(th);
+    }
+    const body = table.createTBody();
+    for (const [key, title] of rows) {
+      const row = body.insertRow(); const rowGroup = [];
+      const label = document.createElement("th"); label.scope = "row";
+      label.appendChild(makeGroup(title, rowGroup)); label.appendChild(document.createTextNode(" " + title));
+      row.appendChild(label);
+      for (const section of sections) {
+        const td = row.insertCell();
+        const chart = section.charts.find(item => metricKeyFor(item) === key);
+        if (!chart) { td.textContent = "—"; td.className = "matrix-unavailable"; continue; }
+        const checkbox = document.createElement("input"); checkbox.type = "checkbox";
+        checkbox.setAttribute("aria-label", `${title} — ${section.title}`);
+        checkbox.addEventListener("change", refreshMatrixState); td.appendChild(checkbox);
+        const cell = { key: matrixKey(section,chart), checkbox };
+        metricMatrixCells.push(cell); rowGroup.push(cell); columnGroups.get(section.id).push(cell);
+      }
+    }
+    holder.appendChild(table);
+    setMatrixSelection(suggestedEntries(view));
+  }
+
+  function renderOnsetRegimes(view) {
+    const section = document.getElementById("onsetRegimeSection");
+    const holder = document.getElementById("onsetRegimeResults");
+    const assessments = view.onsetRegimes || [];
+    section.hidden = !assessments.length;
+    holder.replaceChildren();
+    if (section.hidden) return;
+    const table = document.createElement("table"); table.className = "regime-table";
+    const header = table.createTHead().insertRow();
+    for (const title of ["Participant", "Assessment", "Earlier phase", "Later phase", "Boundary / evidence"]) {
+      const cell = document.createElement("th"); cell.scope = "col"; cell.textContent = title; header.appendChild(cell);
+    }
+    const body = table.createTBody();
+    const fmt = value => Number.isFinite(value) ? Number(value).toFixed(2) : "—";
+    const phaseText = phase => phase ? `${fmt(phase.startSeconds)}–${fmt(phase.endSeconds)} s (MIDI time); ${phase.onsetCount} onsets; median IOI ${fmt(phase.medianIoiSeconds)} s` : "—";
+    for (const assessment of assessments) {
+      const row = body.insertRow();
+      row.insertCell().textContent = assessment.participantLabel;
+      row.insertCell().textContent = assessment.status === "candidate" ? `Candidate: ${assessment.direction.replaceAll("-", " ")} (ratio ${fmt(assessment.medianRatio)}×)` : assessment.status.replaceAll("-", " ");
+      row.insertCell().textContent = phaseText(assessment.before);
+      row.insertCell().textContent = phaseText(assessment.after);
+      const evidence = row.insertCell();
+      evidence.textContent = assessment.status === "candidate"
+        ? `Between ${fmt(assessment.before.endSeconds)} and ${fmt(assessment.after.startSeconds)} s. ${assessment.reason}`
+        : assessment.reason;
+      if (assessment.status === "candidate" && assessment.boundaryEventIds?.length) {
+        const button = document.createElement("button"); button.type = "button"; button.textContent = "Add boundary notes to review evidence";
+        button.style.display = "block"; button.style.marginTop = "6px";
+        button.addEventListener("click", () => {
+          setDraftEvidence([...draftEvidence, ...assessment.boundaryEventIds.map(id => ({id, label: `${assessment.participantLabel} — candidate boundary note (${id})`}))]);
+          document.getElementById("reviewSection").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        evidence.appendChild(button);
+      }
+    }
+    holder.appendChild(table);
+    const rule = assessments[0]?.rule;
+    if (rule) {
+      const note = document.createElement("p"); note.className = "section-note";
+      note.textContent = `Rule ${rule.version}: ≥ ${rule.minimumIoisPerPhase} IOIs per phase; median ratio ≥ ${rule.minimumMedianRatio}×; log-IOI dispersion reduction ≥ ${Math.round(100 * rule.minimumDispersionReduction)}%; directional support ≥ ${Math.round(100 * rule.minimumDirectionalFraction)}%; at most ${rule.maximumOnsets} distinct onsets. The bridging interval is excluded.`;
+      holder.appendChild(note);
+    }
+  }
+
+  function addObservationEvidenceButton(cell, ids, label) {
+    const button = document.createElement("button");
+    button.type = "button"; button.textContent = "Add notes to evidence";
+    button.onclick = () => {
+      setDraftEvidence([...draftEvidence, ...[...new Set(ids)].map(id => ({id, label: `${label} (${id})`}))]);
+      document.getElementById("reviewSection").scrollIntoView({behavior:"smooth",block:"start"});
+    };
+    cell.appendChild(button);
+  }
+  function observationTable(holder, headers) {
+    const table = document.createElement("table"); table.className = "regime-table";
+    const head = table.createTHead().insertRow();
+    for (const title of headers) {
+      const th = document.createElement("th"); th.scope="col"; th.textContent=title; head.appendChild(th);
+    }
+    holder.appendChild(table);
+    return table.createTBody();
+  }
+  function renderReferenceWindows(view) {
+    const section = document.getElementById("referenceWindowsSection"), holder = document.getElementById("referenceWindowsResults");
+    const projection = view.referenceWindows;
+    section.hidden = !projection; holder.replaceChildren();
+    if (!projection) return;
+    document.getElementById("referenceWindowsNote").textContent=projection.limitations;
+    const target=document.getElementById("historyTarget"), reference=document.getElementById("historyReference"), windowSelect=document.getElementById("historyWindow");
+    for (const selector of [target,reference]) {
+      selector.replaceChildren(...projection.participants.map((p,i)=>new Option(`${p.participantLabel} (instance ${i+1})`,p.participantId)));
+    }
+    target.value = projection.participants.some(p=>p.participantId===view.targetParticipantId) ? view.targetParticipantId : projection.participants[0]?.participantId || "";
+    reference.value = target.value;
+    windowSelect.replaceChildren(...projection.rule.contributionCounts.map(n=>new Option(`Last ${n} contribution(s)`,`last-${n}`)),
+      ...(projection.continuous ? projection.rule.seconds.map(n=>new Option(`Last ${n} seconds`,`seconds-${n}`)) : []));
+    windowSelect.value="last-3";
+    const refresh=()=>{
+      holder.replaceChildren();
+      if (projection.status !== "available") {holder.textContent="Projection unavailable: session exceeds the pilot size or evidence limit."; return;}
+      const rows=projection.rows.filter(r=>r.targetParticipantId===target.value && r.referenceParticipantId===reference.value && r.windowId===windowSelect.value);
+      if (!rows.length) {holder.textContent="No singly attributed target contributions.";return;}
+      const table=observationTable(holder,["Target turn", "Session contribution", "Reference contributions", "Reference / target notes", "Chroma cosine", "Pitch LCS coverage", "Best contiguous coverage within one contribution", "Evidence"]);
+      const fmt=v=>Number.isFinite(v)?v.toFixed(3):"—";
+      for (const result of rows) {
+        const row=table.insertRow();
+        for (const v of [result.targetTurn,result.targetOrder,result.referenceSequenceIds.length,`${result.referenceNoteCount} / ${result.targetNoteCount}`,fmt(result.chromaCosine),fmt(result.pitchLcsCoverage),fmt(result.bestWithinContributionCoverage)]) row.insertCell().textContent=v;
+        const cell=row.insertCell();
+        if (result.status!=="available") cell.textContent=result.status==="no-prior-material"?"No prior material. ":"LCS computation budget reached. ";
+        if (result.referenceEventIds.length) addObservationEvidenceButton(cell,[...result.referenceEventIds,...result.targetEventIds],`History ${result.windowId}, target turn ${result.targetTurn}`);
+      }
+    };
+    target.onchange=reference.onchange=windowSelect.onchange=refresh;
+    refresh();
+  }
+  function renderMultiRegimes(view) {
+    const section=document.getElementById("multiRegimeSection"),holder=document.getElementById("multiRegimeResults");
+    const results=view.multidimensionalRegimes;
+    section.hidden=!results?.length; holder.replaceChildren(); if(section.hidden)return;
+    const table=observationTable(holder,["Participant","Assessment","Boundary (MIDI seconds)","Supporting dimensions (median before → after)","Evidence"]);
+    const fmt=v=>Number(v).toFixed(2);
+    const names={ioi:"IOI",pitch:"Register",velocity:"Velocity",duration:"Duration",chordSize:"Notes / onset"};
+    for(const result of results) {
+      const row=table.insertRow(), b=result.boundary;
+      row.insertCell().textContent=result.participantLabel;
+      row.insertCell().textContent=`${result.status.replaceAll("-"," ")}: ${result.reason}`;
+      row.insertCell().textContent=b?`${fmt(b.beforeSeconds)}–${fmt(b.afterSeconds)} s; ${b.beforeCount} → ${b.afterCount} onsets`:"—";
+      const cell=row.insertCell();
+      for(const axis of result.axes || []) {
+        const line=document.createElement("div");
+        line.textContent=`${names[axis.axis]}: ${fmt(axis.beforeMedian)} → ${fmt(axis.afterMedian)} ${axis.unit}; support ${Math.round(axis.directionalFraction*100)}%, dispersion reduction ${Math.round(axis.dispersionReduction*100)}%`;
+        cell.appendChild(line);
+      }
+      const ev=row.insertCell();
+      if(b)addObservationEvidenceButton(ev,b.boundaryEventIds,`${result.participantLabel}: multidimensional boundary`);
+    }
+    const rule=results[0].rule, note=document.createElement("p");note.className="section-note";
+    note.textContent=`Rule ${rule.version}: ≥${rule.minimumOnsetsPerPhase} attacks per phase; ≥${rule.minimumAxes} supporting dimensions; ≥${Math.round(rule.minimumDirectionalFraction*100)}% directional support; ≥${Math.round(rule.minimumDispersionReduction*100)}% dispersion reduction. Minimum median shifts: IOI ×${rule.minimumIoiRatio}, register ${rule.minimumPitchShift} semitones, velocity ${rule.minimumVelocityShift}, duration ×${rule.minimumDurationRatio}, ${rule.minimumChordSizeShift} note(s) per attack. Maximum ${rule.maximumOnsets} attacks; bridging IOI excluded.`;
+    holder.appendChild(note);
+  }
+
+  function renderOverlapEntries(view) {
+    const section = document.getElementById("overlapEntrySection");
+    const holder = document.getElementById("overlapEntryResults");
+    const projection = view.overlapEntries;
+    section.hidden = !projection;
+    holder.replaceChildren();
+    if (!projection) return;
+    document.getElementById("overlapEntryNote").textContent = projection.limitations;
+    if (projection.status !== "available") { holder.textContent = "Not applicable: actual continuous session timing was not recorded."; return; }
+    const entries = projection.entries || [];
+    if (!entries.length) { holder.textContent = "No directional note-on overlap observed."; return; }
+    const counts = new Map();
+    for (const entry of entries) {
+      const key = `${entry.enteringParticipantLabel} attacks while ${entry.heldParticipantLabel} has notes held`;
+      counts.set(key,(counts.get(key) || 0)+1);
+    }
+    const summary = document.createElement("p"); summary.textContent = [...counts].map(([key,count])=>`${key}: ${count}`).join(" · ");
+    holder.appendChild(summary);
+    const table = document.createElement("table"); table.className = "regime-table";
+    const header = table.createTHead().insertRow();
+    for (const title of ["MIDI time (s)", "Since first target note (s)", "Actor attacking", "Actor holding", "Own notes already held?", "Longest remaining held (s)", "Evidence"]) {
+      const h=document.createElement("th"); h.scope="col"; h.textContent=title; header.appendChild(h);
+    }
+    const body=table.createTBody();
+    const limit=200;
+    let targetStart=Infinity;
+    for (const sequence of view.playbackSequences || []) if (sequence.participantId === view.targetParticipantId) {
+      for (const note of sequence.notes) targetStart=Math.min(targetStart,sequence.absoluteStartSeconds+note.startSeconds);
+    }
+    for (const entry of entries.slice(0,limit)) {
+      const row=body.insertRow();
+      for (const value of [entry.timeSeconds.toFixed(3),Number.isFinite(targetStart)?(entry.timeSeconds-targetStart).toFixed(3):"—",entry.enteringParticipantLabel,entry.heldParticipantLabel,entry.ownNotesAlreadyHeld?"Yes":"No",entry.longestRemainingHeldSeconds.toFixed(3)]) row.insertCell().textContent=value;
+      const button=document.createElement("button"); button.type="button"; button.textContent="Add notes";
+      button.addEventListener("click",()=>{
+        setDraftEvidence([...draftEvidence,...[...entry.attackEventIds,...entry.heldEventIds].map(id=>({id,label:`Overlap at ${entry.timeSeconds.toFixed(3)} s (${id})`}))]);
+        document.getElementById("reviewSection").scrollIntoView({behavior:"smooth",block:"start"});
+      }); row.insertCell().appendChild(button);
+    }
+    holder.appendChild(table);
+    if (entries.length > limit) {const note=document.createElement("p"); note.textContent=`Showing first ${limit} of ${entries.length} observations. All are in the saved metrics view.`; holder.appendChild(note);}
+  }
+
+  async function applyMetricSelection(view) {
+    if (currentView !== view) return;
+    const token = ++chartRenderToken;
+    error.textContent = "";
+    const selected = new Set(metricMatrixCells.filter(cell => cell.checkbox.checked).map(cell => cell.key));
+    const trajectoryIds = new Set();
+    for (const section of view.sections) for (const chart of section.charts) {
+      if (!selected.has(matrixKey(section,chart))) continue;
+      for (const source of chart.sources) if (source.trajectoryId) trajectoryIds.add(source.trajectoryId);
+    }
+    if (selectedVisualElement) selectedVisualElement.classList.remove("selected-evidence");
+    selectedVisualElement = null; // Keep scientific evidence/draft, only rebuild its display.
+    for (const plot of report.querySelectorAll(".js-plotly-plot")) { try { Plotly.purge(plot); } catch (_) {} }
+    report.replaceChildren();
+    renderSummaries(view, document.getElementById("metricMatrixSummaries").checked ? trajectoryIds : null);
+    if (!selected.size) {
+      const message = document.createElement("p");
+      message.className = "section-note"; message.textContent = "No charts selected. Use the metric display configuration to choose charts.";
+      report.appendChild(message);
+    }
+    for (const section of view.sections) {
+      if (token !== chartRenderToken) return;
+      const selectedCharts = section.charts.filter(chart => selected.has(matrixKey(section,chart)));
+      if (!selectedCharts.length) continue;
+      const sectionElement = document.createElement("section");
+      sectionElement.className = "section";
+      const heading = document.createElement("h2");
+      heading.textContent = section.title;
+      sectionElement.appendChild(heading);
+      if (section.note) {
+        const note = document.createElement("p"); note.className = "section-note"; note.textContent = section.note;
+        sectionElement.appendChild(note);
+      }
+      const grid = document.createElement("div"); grid.className = "chart-grid"; sectionElement.appendChild(grid); report.appendChild(sectionElement);
+      for (const chart of selectedCharts) {
+        if (token !== chartRenderToken) return;
+        const card = document.createElement("div");
+        card.className = `chart-card ${chart.kind === "heatmap" ? "heatmap" : ""}`;
+        card.dataset.chartId = chart.id; grid.appendChild(card);
+        await Plotly.newPlot(card, [traceForChart(chart)], {
+          autosize: true,
+          title: { text: chart.subtitle ? `${chart.title}<br><span style='font-size:11px'>${chart.subtitle}</span>` : chart.title, font: { size: 14 } },
+          margin: { l: chart.kind === "heatmap" ? 115 : 65, r: 30, t: chart.subtitle ? 90 : 60, b: 65 },
+          xaxis: { title: chart.xTitle || "", automargin: true, tickmode: "array", tickvals: chart.x, ticktext: chart.x.map(String) },
+          yaxis: { title: chart.yTitle || chart.unit || "", automargin: true, rangemode: chart.kind === "heatmap" ? undefined : "tozero" }
+        }, { responsive: true, displaylogo: false });
+        if (token !== chartRenderToken) return;
+        card.on("plotly_click", event => {
+          const point = event.points && event.points[0];
+          if (!point) return;
+          const index = sourceIndexFromPoint(point);
+          const source = chart.sources[index];
+          if (!source) return;
+          updateSelection(source, `${section.title} — ${chart.title}, turn ${String(point.x)}`, card);
+        });
+      }
+    }
+    await resizePlots();
+  }
+
+  document.getElementById("metricMatrixAll").addEventListener("click", () => setMatrixSelection(new Set(metricMatrixCells.map(cell => cell.key))));
+  document.getElementById("metricMatrixNone").addEventListener("click", () => setMatrixSelection(new Set()));
+  document.getElementById("metricMatrixSuggested").addEventListener("click", () => { if (currentView) setMatrixSelection(suggestedEntries(currentView)); });
+  document.getElementById("metricMatrixApply").addEventListener("click", async () => {
+    const button = document.getElementById("metricMatrixApply");
+    button.disabled = true;
+    try { if (currentView) await applyMetricSelection(currentView); }
+    catch (cause) { error.textContent = `Could not render selected charts: ${cause.message}`; }
+    finally { button.disabled = false; }
+  });
+
+  async function render(view, fileName = "") {
+    const validationError = viewValidationError(view);
+    if (validationError) throw new Error(validationError);
+    currentView = view;
+    document.getElementById("knowledgeUseAsEvidence").disabled = true;
+    verifiedRelationId = "";
+    selectedSource = null;
+    annotations = [];
+    editingAnnotationId = "";
+    draftEvidence = [];
+    window.mifTimeline?.reset();
+    clearPatternResults();
+    document.getElementById("reviewRelationFilter").value = "";
+    document.getElementById("statementType").value = "hypothesis";
+    document.getElementById("claimStatus").value = "proposed";
+    document.getElementById("relationType").value = "contextualises";
+    document.getElementById("confidence").value = "";
+    document.getElementById("claimContent").value = "";
+    document.getElementById("statementType").value = "hypothesis";
+    document.getElementById("comment").value = "";
+    setReviewFeedback("");
+    populateReviewRelationPicker();
+    if (selectedVisualElement) selectedVisualElement.classList.remove("selected-evidence");
+    selectedVisualElement = null;
+    error.textContent = "";
+    // Existing charts are purged by applyMetricSelection.
+    document.getElementById("title").textContent = view.title;
+    const originLabels = { methodDefault: "Web default, unverified", explicit: "explicit assumption", experimentConfiguration: "confirmed experimental value" };
+    const phraseInfo = view.phraseGap ? `; phrase gap ${view.phraseGap.seconds} s (${originLabels[view.phraseGap.origin] || view.phraseGap.origin})` : "";
+    document.getElementById("metadata").textContent = `${fileName ? `Loaded view: ${fileName}; ` : ""}MIF ${view.mifVersion}; prototype ${view.prototypeVersion}; generated ${view.generatedAt}${phraseInfo}`;
+    document.getElementById("selectionFeedback").hidden = true;
+    document.getElementById("quickPlay").disabled = true;
+    renderDraftEvidence();
+    buildMetricMatrix(view);
+    renderOnsetRegimes(view);
+    renderOverlapEntries(view);
+    renderReferenceWindows(view);
+    renderMultiRegimes(view);
+    document.getElementById("reviewSection").hidden = view.schemaVersion !== "mif-metrics-view-0.2";
+    renderAnnotations();
+
+    await applyMetricSelection(view);
+  }
+
+  async function ensureAudioContext() {
+    if (!audioContext) audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioContext.state === "suspended") await audioContext.resume();
+    return audioContext;
+  }
+
+  function stopPlayback() {
+    for (const oscillator of activeOscillators) {
+      try { oscillator.stop(); } catch (_) { /* already stopped */ }
+    }
+    activeOscillators = [];
+  }
+
+  function midiFrequency(pitch) {
+    return 440 * Math.pow(2, (pitch - 69) / 12);
+  }
+
+  async function playSequences(ids) {
+    stopPlayback();
+    const map = playbackMap();
+    const sequences = ids.map(id => map.get(id)).filter(Boolean);
+    if (!sequences.length) return;
+    const context = await ensureAudioContext();
+    const earliest = Math.min(...sequences.map(sequence => sequence.absoluteStartSeconds));
+    const startAt = context.currentTime + 0.08;
+    for (const sequence of sequences) {
+      const sequenceOffset = sequence.absoluteStartSeconds - earliest;
+      for (const note of sequence.notes) {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const noteStart = startAt + sequenceOffset + note.startSeconds;
+        const duration = Math.min(4, Math.max(0.04, note.durationSeconds));
+        const amplitude = Math.max(0.015, Math.min(0.12, note.velocity / 127 * 0.1));
+        oscillator.type = "triangle";
+        oscillator.frequency.setValueAtTime(midiFrequency(note.pitch), noteStart);
+        gain.gain.setValueAtTime(0.0001, noteStart);
+        gain.gain.exponentialRampToValueAtTime(amplitude, noteStart + 0.01);
+        gain.gain.setValueAtTime(amplitude, Math.max(noteStart + 0.01, noteStart + duration - 0.03));
+        gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + duration);
+        oscillator.connect(gain).connect(context.destination);
+        oscillator.start(noteStart);
+        oscillator.stop(noteStart + duration + 0.02);
+        activeOscillators.push(oscillator);
+      }
+    }
+  }
+
+  function renderAnnotations() {
+    const holder = document.getElementById("annotationList");
+    holder.replaceChildren();
+    window.mifTimeline?.setDrafts(annotations);
+    const addButton = document.getElementById("addAnnotation");
+    addButton.textContent = editingAnnotationId ? "Save changes" : "Add statement";
+    document.getElementById("cancelAnnotationEdit").hidden = !editingAnnotationId;
+    if (!annotations.length) {
+      holder.textContent = "No statements or hypotheses recorded in this review.";
+      document.getElementById("exportDraft").disabled = true;
+      return;
+    }
+    for (const annotation of annotations) {
+      const card = document.createElement("article");
+      card.className = `annotation${editingAnnotationId === annotation.id ? " editing" : ""}`;
+      const content = inspectorElement("div", "", annotation.claimContent);
+      const meta = inspectorElement("div", "annotation-meta",
+        `${annotation.authorLabel} (${annotation.perspective}); ${annotation.statementType || "unspecified type"}; ${annotation.claimStatus}; evidence ${annotation.evidenceRelationType}; confidence ${annotation.confidence ?? "not stated"}; ${annotation.evidenceIds.length} evidence ref(s)`);
+      card.append(content, meta);
+      if (annotation.comment) card.appendChild(inspectorElement("div", "annotation-meta", annotation.comment));
+      const actions = inspectorElement("div", "review-inline-actions screen-only");
+      const edit = inspectorElement("button", "", "Edit");
+      edit.type = "button";
+      edit.addEventListener("click", () => editAnnotation(annotation.id));
+      const remove = inspectorElement("button", "", "Remove");
+      remove.type = "button";
+      remove.addEventListener("click", () => {
+        annotations = annotations.filter(item => item.id !== annotation.id);
+        if (editingAnnotationId === annotation.id) cancelAnnotationEdit();
+        renderAnnotations();
+        setReviewFeedback("Statement removed from the local draft.");
+      });
+      actions.append(edit, remove);
+      card.appendChild(actions);
+      holder.appendChild(card);
+    }
+    document.getElementById("exportDraft").disabled = false;
+  }
+
+  function newAnnotationId() {
+    return window.crypto?.randomUUID ? window.crypto.randomUUID() : `annotation-${Date.now()}-${annotations.length + 1}`;
+  }
+
+  function resetReviewStatementFields() {
+    document.getElementById("claimContent").value = "";
+    document.getElementById("statementType").value = "hypothesis";
+    document.getElementById("comment").value = "";
+    document.getElementById("statementType").value = "hypothesis";
+    document.getElementById("claimStatus").value = "proposed";
+    document.getElementById("relationType").value = "contextualises";
+    document.getElementById("confidence").value = "";
+  }
+
+  function cancelAnnotationEdit() {
+    editingAnnotationId = "";
+    resetReviewStatementFields();
+    renderAnnotations();
+    setReviewFeedback("Editing cancelled; saved draft entries were not changed.");
+  }
+
+  function editAnnotation(id) {
+    const annotation = annotations.find(item => item.id === id);
+    if (!annotation) return;
+    editingAnnotationId = id;
+    document.getElementById("authorLabel").value = annotation.authorLabel;
+    document.getElementById("perspective").value = annotation.perspective;
+    document.getElementById("claimContent").value = annotation.claimContent;
+    document.getElementById("statementType").value = annotation.statementType || "";
+    document.getElementById("claimStatus").value = annotation.claimStatus;
+    document.getElementById("relationType").value = annotation.evidenceRelationType;
+    document.getElementById("confidence").value = annotation.confidence ?? "";
+    document.getElementById("comment").value = annotation.comment || "";
+    setDraftEvidence(annotation.evidenceIds.map(id => ({ id,
+      label: reviewRelations.find(relation => relation.id === id)?.relationType || id })));
+    renderAnnotations();
+    document.getElementById("claimContent").focus();
+    document.getElementById("reviewSection").scrollIntoView({ behavior: "smooth", block: "start" });
+    setReviewFeedback("Editing existing statement. Save changes or cancel editing.");
+  }
+
+  function addAnnotation() {
+    if (!currentView || currentView.schemaVersion !== "mif-metrics-view-0.2") return;
+    const ids = draftEvidence.map(item => item.id);
+    const authorLabel = document.getElementById("authorLabel").value.trim();
+    const claimContent = document.getElementById("claimContent").value.trim();
+    if (!ids.length) {
+      setReviewFeedback("Select evidence here or in a chart before adding a statement.", true);
+      document.getElementById("reviewTemporalEvidence").focus();
+      return;
+    }
+    if (!authorLabel || !claimContent) {
+      setReviewFeedback("Author/pseudonym and statement text are required.", true);
+      document.getElementById(!authorLabel ? "authorLabel" : "claimContent").focus();
+      return;
+    }
+    const confidenceText = document.getElementById("confidence").value.trim();
+    const confidence = confidenceText === "" ? undefined : Number(confidenceText);
+    if (confidence !== undefined && (!Number.isFinite(confidence) || confidence < 0 || confidence > 1)) {
+      setReviewFeedback("Confidence must be between 0 and 1, or left empty.", true);
+      document.getElementById("confidence").focus();
+      return;
+    }
+    const fields = {
+      authorLabel,
+      perspective: document.getElementById("perspective").value,
+      claimContent,
+      ...(document.getElementById("statementType").value ? { statementType: document.getElementById("statementType").value } : {}),
+      claimStatus: document.getElementById("claimStatus").value,
+      evidenceRelationType: document.getElementById("relationType").value,
+      evidenceIds: ids,
+      ...(confidence === undefined ? {} : { confidence }),
+      ...(document.getElementById("comment").value.trim() ? { comment: document.getElementById("comment").value.trim() } : {})
+    };
+    if (editingAnnotationId) {
+      const index = annotations.findIndex(item => item.id === editingAnnotationId);
+      if (index < 0) { setReviewFeedback("The statement to edit no longer exists.", true); return; }
+      const previous = annotations[index];
+      annotations[index] = { id: previous.id, createdAt: previous.createdAt, ...fields };
+      editingAnnotationId = "";
+      setReviewFeedback("Statement updated in the local draft.");
+    } else {
+      annotations.push({ id: newAnnotationId(), createdAt: new Date().toISOString(), ...fields });
+      setReviewFeedback("Statement added to the local draft. Export and merge to persist it in MIF.");
+    }
+    resetReviewStatementFields();
+    renderAnnotations();
+  }
+
+  document.getElementById("cancelAnnotationEdit").addEventListener("click", cancelAnnotationEdit);
+
+  function exportDraft() {
+    if (!currentView || currentView.schemaVersion !== "mif-metrics-view-0.2" || !annotations.length) return;
+    if (editingAnnotationId) {
+      setReviewFeedback("Save or cancel the current edit before exporting this draft.", true);
+      return;
+    }
+    const draft = {
+      schemaVersion: "mif-interpretation-draft-0.1",
+      mifDocumentId: currentView.mifDocumentId,
+      interactionSessionId: currentView.interactionSessionId,
+      sourceViewGeneratedAt: currentView.generatedAt,
+      exportedAt: new Date().toISOString(),
+      annotations
+    };
+    const blob = new Blob([`${JSON.stringify(draft, null, 2)}\n`], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `${currentView.title.replace(/[^a-zA-Z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase() || "mif-session"}.interpretation-draft.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+
+  function workspaceMessage(message, kind = "") {
+    const status = document.getElementById("workspaceStatus");
+    status.className = `workspace-status ${kind}`.trim();
+    status.textContent = message;
+  }
+
+  function cleanSessionName(value) {
+    return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 120) || "mif-session";
+  }
+
+  function fileStem(name) {
+    return cleanSessionName(name.replace(/\.(mid|midi)$/i, ""));
+  }
+
+  async function fileToPayload(file) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let binary = "";
+    const chunkSize = 0x8000;
+    for (let index = 0; index < bytes.length; index += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(index, index + chunkSize));
+    }
+    return {
+      name: file.name,
+      relativePath: file.webkitRelativePath || file.name,
+      base64: btoa(binary)
+    };
+  }
+
+  async function apiJson(path, options = {}) {
+    const response = await fetch(path, {
+      ...options,
+      headers: { "content-type": "application/json", ...(options.headers || {}) }
+    });
+    const value = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(value.error || `${response.status} ${response.statusText}`);
+    return value;
+  }
+
+  function noteTrackOptions(inspection) {
+    return (inspection?.tracks || []).filter(track => track.noteCount > 0);
+  }
+
+  function suggestedTrackKind(track, position) {
+    // Suggestions are editable and never treated as proof of the producer's identity.
+    const name = (track.name || "").toLowerCase();
+    if (/continuator|generated|automatic|artificial/.test(name)) return "generatedOutput";
+    if (/player|patient|piano|keyboard|clavier|therap|musician|musicien|pianist/.test(name)) return "humanInput";
+    if (position === 0) return "humanInput";
+    if (position === 1) return "generatedOutput";
+    return "unknown";
+  }
+
+  const producerRoleLabels = {
+    humanInput: "Player", generatedOutput: "Continuator", referencePerformer: "Reference performer",
+    unknown: "Producer", annotation: "Annotation"
+  };
+  function mappingRows() {
+    return [...document.querySelectorAll("#trackMappingRows .track-map-row")];
+  }
+  function groupKey(row) { return row.querySelector(".track-map-group").value; }
+  function uniqueProducerLabel(role, key) {
+    const base = producerRoleLabels[role] || "Producer";
+    const used = new Set(mappingRows().filter(row => groupKey(row) !== key)
+      .map(row => row.querySelector(".track-map-label").value.trim().toLowerCase()));
+    let label = base, suffix = 2;
+    while (used.has(label.toLowerCase())) label = `${base} ${suffix++}`;
+    return label;
+  }
+  function syncProducerGroup(row) {
+    for (const other of mappingRows()) if (other !== row && groupKey(other) === groupKey(row)) {
+      other.querySelector(".track-map-kind").value = row.querySelector(".track-map-kind").value;
+      other.querySelector(".track-map-label").value = row.querySelector(".track-map-label").value;
+      other.dataset.autoLabel = row.dataset.autoLabel;
+    }
+  }
+  function selectedTrackMappings() {
+    return mappingRows().filter(row => row.querySelector(".track-map-include input").checked)
+      .map(row => ({
+        trackIndex: Number(row.dataset.trackIndex),
+        sourceKind: row.querySelector(".track-map-kind").value,
+        label: row.querySelector(".track-map-label").value.trim() || uniqueProducerLabel(row.querySelector(".track-map-kind").value, groupKey(row)),
+        producerKey: `reviewed:instance:${groupKey(row)}`
+      }));
+  }
+  function updateTrackMappingHint() {
+    const included = selectedTrackMappings();
+    const excluded = noteTrackOptions(currentMidiInspection).length - included.length;
+    const groups = new Map(included.map(item => [item.producerKey, item.label]));
+    const sameLabel = new Set([...groups.values()].map(value => value.toLowerCase())).size < groups.size;
+    document.getElementById("trackMappingHint").textContent =
+      `${included.length} MIDI Source track(s) assigned to ${groups.size} producer(s)` +
+      (excluded > 0 ? `; ${excluded} explicitly excluded.` : ".") +
+      " Only a shared instance groups tracks." + (sameLabel ? " Distinct instances have identical labels; consider renaming them for clarity." : "");
+    document.getElementById("analyzeWorkspace").disabled = !workspaceServerOnline || included.length < 2;
+  }
+
+  function renderTrackMappings(inspection) {
+    currentMidiInspection = inspection;
+    const tracks = noteTrackOptions(inspection);
+    const holder = document.getElementById("trackMappingRows");
+    holder.replaceChildren();
+    const roles = tracks.map(suggestedTrackKind);
+    const roleCounts = new Map(roles.map(role => [role, roles.filter(value => value === role).length]));
+    const rolePositions = new Map();
+    tracks.forEach((track, position) => {
+      const row = document.createElement("div");
+      row.className = "track-map-row";
+      row.dataset.trackIndex = String(track.index);
+      const includeLabel = document.createElement("label");
+      includeLabel.className = "track-map-include";
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.checked = true;
+      const detail = document.createElement("span");
+      const heading = document.createElement("strong");
+      heading.textContent = `Track ${track.displayNumber}: ${track.name}`;
+      const description = document.createElement("small");
+      description.textContent = `${track.noteCount} notes · MIDI channel(s) ${track.channels.join(", ") || "—"}`;
+      detail.append(heading, description);
+      includeLabel.append(check, detail);
+      const groupLabel = document.createElement("label");
+      groupLabel.textContent = "Producer instance";
+      const group = document.createElement("select");
+      group.className = "track-map-group";
+      tracks.forEach((candidate, index) => group.appendChild(new Option(`Instance ${index + 1}`, String(candidate.index))));
+      group.value = String(track.index);
+      groupLabel.appendChild(group);
+      const roleLabel = document.createElement("label");
+      roleLabel.textContent = "Producer role";
+      const role = document.createElement("select");
+      role.className = "track-map-kind";
+      for (const [value, text] of [
+        ["humanInput", "Human musician"], ["generatedOutput", "Generative system"],
+        ["referencePerformer", "Reference performer"], ["unknown", "Unknown / unresolved"],
+        ["annotation", "Annotation source"]
+      ]) role.appendChild(new Option(text, value));
+      role.value = roles[position];
+      roleLabel.appendChild(role);
+      const nameLabel = document.createElement("label");
+      nameLabel.textContent = "Producer label";
+      const nameInput = document.createElement("input");
+      nameInput.type = "text";
+      nameInput.className = "track-map-label";
+      const n = (rolePositions.get(role.value) || 0) + 1;
+      rolePositions.set(role.value, n);
+      nameInput.value = producerRoleLabels[role.value] + (roleCounts.get(role.value) > 1 ? ` ${n}` : "");
+      row.dataset.autoLabel = "true";
+      nameInput.maxLength = 160;
+      nameLabel.appendChild(nameInput);
+      row.append(includeLabel, groupLabel, roleLabel, nameLabel);
+      group.addEventListener("change", () => {
+        const member = mappingRows().find(other => other !== row && groupKey(other) === group.value);
+        if (member) {
+          role.value = member.querySelector(".track-map-kind").value;
+          nameInput.value = member.querySelector(".track-map-label").value;
+          row.dataset.autoLabel = member.dataset.autoLabel;
+        } else {
+          nameInput.value = uniqueProducerLabel(role.value, group.value);
+          row.dataset.autoLabel = "true";
+        }
+        updateTrackMappingHint();
+      });
+      role.addEventListener("change", () => {
+        if (row.dataset.autoLabel === "true") nameInput.value = uniqueProducerLabel(role.value, group.value);
+        syncProducerGroup(row); updateTrackMappingHint();
+      });
+      nameInput.addEventListener("input", () => {
+        row.dataset.autoLabel = "false"; syncProducerGroup(row); updateTrackMappingHint();
+      });
+      nameInput.addEventListener("blur", () => {
+        if (!nameInput.value.trim()) {
+          nameInput.value = uniqueProducerLabel(role.value, group.value);
+          row.dataset.autoLabel = "true"; syncProducerGroup(row); updateTrackMappingHint();
+        }
+      });
+      check.addEventListener("change", () => {
+        row.classList.toggle("is-excluded", !check.checked);
+        group.disabled = role.disabled = nameInput.disabled = !check.checked;
+        updateTrackMappingHint();
+      });
+      holder.appendChild(row);
+    });
+    document.getElementById("trackMapping").hidden = tracks.length === 0;
+    document.getElementById("suggestChannelProducers").onclick = () => {
+      // MIDI channel only suggests routing identity. It must be reviewed by the user.
+      if (!tracks.every(track => track.channels.length === 1)) {
+        workspaceMessage("Cannot suggest grouping: some tracks have multiple or unknown MIDI channels.", "warning");
+        return;
+      }
+      const channels = [...new Set(tracks.map(track => track.channels[0]))].sort((a, b) => a - b);
+      if (channels.length !== 2) {
+        workspaceMessage(`This MIDI has ${channels.length} distinct channels; two-channel grouping is unavailable. Review the producer instances and roles manually.`, "warning");
+        return;
+      }
+      for (const track of tracks) {
+        const row = [...holder.querySelectorAll(".track-map-row")].find(item => Number(item.dataset.trackIndex) === track.index);
+        if (!row) continue;
+        const group = channels.indexOf(track.channels[0]);
+        row.querySelector(".track-map-group").value = String(tracks.find(candidate => candidate.channels[0] === track.channels[0]).index);
+        row.dataset.autoLabel = "true";
+        row.querySelector(".track-map-kind").value = group === 0 ? "humanInput" : "generatedOutput";
+        row.querySelector(".track-map-label").value = group === 0 ? "Player" : "Continuator";
+      }
+      updateTrackMappingHint();
+      workspaceMessage("Suggested two producers from MIDI channels. Confirm in Logic that these channels really identify the player and Continuator before analysing.", "warning");
+    };
+    updateTrackMappingHint();
+    if (tracks.length < 2) workspaceMessage(`The selected MIDI contains ${tracks.length} note-bearing track(s); two are required.`, "warning");
+  }
+
+  function inferredAlternatingRole(name) {
+    const lower = name.toLowerCase();
+    if (lower.includes("generated") || lower.includes("continuator") || lower.includes("output")) return "partner";
+    if (lower.includes("input") || lower.includes("player") || lower.includes("human")) return "human";
+    return "unknown";
+  }
+
+  async function inspectLogicFile(file) {
+    workspaceMessage(`Inspecting ${file.name}…`);
+    const payload = await fileToPayload(file);
+    const result = await apiJson("/api/inspect-midi", { method: "POST", body: JSON.stringify({ file: payload }) });
+    const inspection = result.inspection;
+    const noteTracks = noteTrackOptions(inspection);
+    document.getElementById("sourcePreview").textContent = [
+      `${file.name} — MIDI format ${inspection.format}; ${inspection.durationSeconds.toFixed(2)} s`,
+      `${inspection.tracks.length} track(s), ${noteTracks.length} containing notes`,
+      ...noteTracks.map(track => `  Track ${track.displayNumber}: ${track.name}; ${track.noteCount} notes; MIDI channel(s) ${track.channels.join(", ") || "—"}`)
+    ].join("\n");
+    renderTrackMappings(inspection);
+    workspaceMessage(noteTracks.length >= 2
+      ? `${noteTracks.length} note-bearing MIDI tracks detected. All are included by default; verify each producer label and role, then analyse.`
+      : "At least two note-bearing tracks are required for this interaction import.",
+      noteTracks.length >= 2 ? "success" : "warning");
+  }
+
+  function previewContinuatorFolder(files) {
+    const midiFiles = files.filter(file => /\.(mid|midi)$/i.test(file.name)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+    selectedWorkspaceFiles = midiFiles;
+    const counts = { human: 0, partner: 0, unknown: 0 };
+    for (const file of midiFiles) counts[inferredAlternatingRole(file.name)] += 1;
+    document.getElementById("sourcePreview").textContent = [
+      `${midiFiles.length} MIDI file(s) found`,
+      `${counts.human} player contribution(s); ${counts.partner} generated contribution(s); ${counts.unknown} unresolved role(s)`,
+      ...midiFiles.slice(0, 12).map(file => `  ${file.name} — ${inferredAlternatingRole(file.name)}`),
+      ...(midiFiles.length > 12 ? [`  … ${midiFiles.length - 12} more file(s)`] : [])
+    ].join("\n");
+    const valid = midiFiles.length > 0;
+    document.getElementById("analyzeWorkspace").disabled = !workspaceServerOnline || !valid;
+    workspaceMessage(counts.unknown ? "The folder can be analysed, but filenames with unresolved roles will be represented as unknown sources." : "Folder ready for alternating-file analysis.", counts.unknown ? "warning" : "success");
+  }
+
+  function updateSourceMode() {
+    const mode = document.getElementById("sourceMode").value;
+    document.getElementById("logicFileLabel").hidden = mode !== "two-track";
+    document.getElementById("continuatorFolderLabel").hidden = mode !== "alternating";
+    document.getElementById("trackMapping").hidden = true;
+    document.getElementById("sourcePreview").textContent = "No source selected.";
+    document.getElementById("analyzeWorkspace").disabled = true;
+    selectedWorkspaceFiles = [];
+    currentMidiInspection = null;
+  }
+
+  async function refreshRecentSessions() {
+    if (!workspaceServerOnline) return;
+    try {
+      const result = await apiJson("/api/sessions");
+      const select = document.getElementById("recentSessions");
+      select.replaceChildren(new Option("Saved sessions…", ""));
+      for (const session of result.sessions || []) select.appendChild(new Option(session.name, session.links.metricsView));
+      document.getElementById("openRecentSession").disabled = !select.value;
+    } catch (cause) {
+      console.warn(cause);
+    }
+  }
+
+  async function checkWorkspaceServer() {
+    const indicator = document.getElementById("serverIndicator");
+    try {
+      const health = await apiJson("/api/health");
+      workspaceServerOnline = true;
+      indicator.className = "server-indicator online";
+      indicator.textContent = `Local server ${health.prototypeVersion}`;
+      workspaceMessage("Ready. Choose a source trace. Results will be stored under workspace/sessions/.");
+      await refreshRecentSessions();
+    } catch (cause) {
+      workspaceServerOnline = false;
+      indicator.className = "server-indicator offline";
+      indicator.textContent = "Static-page mode";
+      workspaceMessage("The report is open without the MIF local workspace server. Start it with: npm run workspace\nSaved *.metrics-view.json files can still be opened manually.", "warning");
+    }
+  }
+
+  function renderWorkspaceLinks(sessionName, links) {
+    const holder = document.getElementById("workspaceLinks");
+    holder.replaceChildren();
+    const label = document.createElement("strong");
+    label.textContent = `Saved session: ${sessionName}`;
+    holder.appendChild(label);
+    for (const [key, href] of Object.entries(links || {})) {
+      const link = document.createElement("a");
+      link.href = href;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = key === "metricsView" ? "Open/download metrics view" : key === "analysisDocument" ? "Open/download MIF analysis" : "Open source manifest";
+      holder.appendChild(link);
+    }
+  }
+
+  async function analyzeSelectedWorkspace() {
+    const mode = document.getElementById("sourceMode").value;
+    const button = document.getElementById("analyzeWorkspace");
+    if (!workspaceServerOnline || !selectedWorkspaceFiles.length) return;
+    const threshold = Number(document.getElementById("silenceThreshold").value);
+    const usePhraseGap = document.getElementById("workspaceProfile").value === "continuator";
+    const phraseInput = document.getElementById("phraseGapSeconds");
+    const phraseGap = usePhraseGap ? { seconds: Number(phraseInput.value), origin: document.getElementById("phraseGapOrigin").value } : undefined;
+    if (phraseGap && (!phraseInput.value.trim() || !Number.isFinite(phraseGap.seconds) || phraseGap.seconds < 0)) {
+      workspaceMessage("Phrase gap must be a finite non-negative number.", "failure"); return;
+    }
+    if (!Number.isFinite(threshold) || threshold < 0) {
+      workspaceMessage("Silence threshold must be a non-negative number.", "failure");
+      return;
+    }
+    const trackMappings = mode === "two-track" ? selectedTrackMappings() : undefined;
+    if (trackMappings) {
+      if (trackMappings.length < 2) {
+        workspaceMessage("Select at least two MIDI tracks for interaction analysis.", "failure");
+        return;
+      }
+      if (trackMappings.some(item => !item.label)) {
+        workspaceMessage("Each included producer needs a nonempty label.", "failure");
+        return;
+      }
+      const rolesByInstance = new Map();
+      for (const mapping of trackMappings) {
+        const key = mapping.producerKey;
+        if (rolesByInstance.has(key) && rolesByInstance.get(key) !== mapping.sourceKind) {
+          workspaceMessage(`Producer '${mapping.label}' has conflicting roles across tracks. Use one role per producer instance.`, "failure");
+          return;
+        }
+        rolesByInstance.set(key, mapping.sourceKind);
+      }
+    }
+    button.disabled = true;
+    button.textContent = "Analysing…";
+    workspaceMessage(`Reading ${selectedWorkspaceFiles.length} MIDI file(s), then importing, segmenting, reconstructing, analysing, validating and saving…`);
+    try {
+      const files = [];
+      for (let index = 0; index < selectedWorkspaceFiles.length; index += 1) {
+        workspaceMessage(`Preparing source ${index + 1}/${selectedWorkspaceFiles.length}: ${selectedWorkspaceFiles[index].name}`);
+        files.push(await fileToPayload(selectedWorkspaceFiles[index]));
+      }
+      workspaceMessage("Running the MIF pipeline locally…");
+      const result = await apiJson("/api/analyze", {
+        method: "POST",
+        body: JSON.stringify({
+          mode,
+          sessionName: cleanSessionName(document.getElementById("sessionName").value),
+          profile: document.getElementById("workspaceProfile").value,
+          silenceThresholdSeconds: threshold,
+          ...(phraseGap ? { phraseGap } : {}),
+          files,
+          ...(trackMappings ? { trackMappings } : {})
+        })
+      });
+      const s = result.summary;
+      workspaceMessage([
+        `Analysis complete and VALID: ${result.sessionName}`,
+        `${s.sources ?? "?"} imported Sources; ${s.participants ?? "?"} reconstructed Participants`,
+        `${s.observedEvents} observed events; ${s.interactionSequences} InteractionSequences; ${s.analysisResults} analysis results`,
+        `${s.indicatorTrajectories} trajectories; ${s.trajectorySummaries} summaries; ${s.replayableSequences} replayable sequences`,
+        `${s.segmentsCreated} segment(s) created; ${s.segmentsReused} accepted segment(s) reused`,
+        ...(result.diagnostics || []).map(item => `${item.severity.toUpperCase()} ${item.code}: ${item.message}`)
+      ].join("\n"), "success");
+      renderWorkspaceLinks(result.sessionName, result.links);
+      await render(result.viewModel, `${result.sessionName}.metrics-view.json`);
+      await refreshRecentSessions();
+      await openKnowledgeSession(result.sessionName);
+      window.scrollTo({ top: document.getElementById("metadata").offsetTop, behavior: "smooth" });
+    } catch (cause) {
+      console.error(cause);
+      workspaceMessage(`Analysis failed: ${cause.message}`, "failure");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Analyze and visualise";
+    }
+  }
+
+  function updatePhraseGapFields() {
+    const visible = document.getElementById("workspaceProfile").value === "continuator";
+    for (const id of ["phraseGapField", "phraseGapOriginField", "phraseGapNote"]) document.getElementById(id).hidden = !visible;
+    document.getElementById("phraseGapSeconds").disabled = !visible;
+    document.getElementById("phraseGapOrigin").disabled = !visible;
+  }
+  document.getElementById("workspaceProfile").addEventListener("change", updatePhraseGapFields);
+  document.getElementById("phraseGapSeconds").addEventListener("input", () => {
+    const origin = document.getElementById("phraseGapOrigin");
+    if (origin.value === "methodDefault" && Number(document.getElementById("phraseGapSeconds").value) !== 1) origin.value = "explicit";
+  });
+  document.getElementById("phraseGapOrigin").addEventListener("change", event => {
+    if (event.target.value === "methodDefault") document.getElementById("phraseGapSeconds").value = "1.0";
+  });
+  updatePhraseGapFields();
+  document.getElementById("sourceMode").addEventListener("change", updateSourceMode);
+  document.getElementById("logicFileInput").addEventListener("change", async event => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    selectedWorkspaceFiles = [file];
+    document.getElementById("sessionName").value = fileStem(file.name);
+    try { await inspectLogicFile(file); }
+    catch (cause) { console.error(cause); workspaceMessage(`Could not inspect ${file.name}: ${cause.message}`, "failure"); }
+  });
+  document.getElementById("continuatorFolderInput").addEventListener("change", event => {
+    const files = [...(event.target.files || [])];
+    const firstRelative = files[0]?.webkitRelativePath || "";
+    const folderName = firstRelative.split("/")[0];
+    document.getElementById("sessionName").value = cleanSessionName(folderName || "web-continuator-session");
+    previewContinuatorFolder(files);
+  });
+  document.getElementById("analyzeWorkspace").addEventListener("click", analyzeSelectedWorkspace);
+  document.getElementById("recentSessions").addEventListener("change", event => {
+    document.getElementById("openRecentSession").disabled = !event.target.value;
+  });
+  document.getElementById("openRecentSession").addEventListener("click", async () => {
+    const select = document.getElementById("recentSessions");
+    if (!select.value) return;
+    try {
+      const response = await fetch(select.value);
+      if (!response.ok) throw new Error(`${response.status} ${response.statusText}`);
+      const name = select.options[select.selectedIndex].text;
+      await render(await response.json(), `${name}.metrics-view.json`);
+      await openKnowledgeSession(name);
+    } catch (cause) { workspaceMessage(`Could not open saved session: ${cause.message}`, "failure"); }
+  });
+  document.getElementById("analysisFileInput").addEventListener("change", async event => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    if (!workspaceServerOnline) {
+      workspaceMessage("Opening a persistent MIF analysis requires npm run workspace.", "warning");
+      return;
+    }
+    try {
+      workspaceMessage(`Projecting persisted results from ${file.name}…`);
+      inspectorClear();
+      const result = await apiJson("/api/project-view", { method: "POST", body: JSON.stringify({ documentJson: await file.text() }) });
+      await render(result.viewModel, `${file.name} → projected metrics view`);
+      workspaceMessage(`Persistent MIF document projected successfully. No MIDI re-import or persisted metric recomputation was performed; exploratory observation projections may be refreshed.`, "success");
+    } catch (cause) { workspaceMessage(`Could not project ${file.name}: ${cause.message}`, "failure"); }
+  });
+
+  updateSourceMode();
+  checkWorkspaceServer();
+
+  document.getElementById("fileInput").addEventListener("change", async event => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    try {
+      inspectorClear();
+      await render(JSON.parse(await file.text()), file.name);
+    } catch (cause) {
+      console.error(cause);
+      error.textContent = `Could not load ${file.name}: ${cause.message}`;
+    }
+  });
+  document.getElementById("a4Button").addEventListener("click", async () => {
+    document.body.classList.toggle("print-a4");
+    document.getElementById("a4Button").textContent = document.body.classList.contains("print-a4") ? "Screen layout" : "A4 print preview";
+    await resizePlots();
+  });
+  document.getElementById("printButton").addEventListener("click", async () => {
+    document.body.classList.add("print-a4");
+    await resizePlots();
+    setTimeout(() => window.print(), 150);
+  });
+  document.getElementById("playPrimary").addEventListener("click", () => playSequences(selectedSource?.sequenceId ? [selectedSource.sequenceId] : []));
+  document.getElementById("playReference").addEventListener("click", () => playSequences(selectedSource?.referenceSequenceId ? [selectedSource.referenceSequenceId] : []));
+  document.getElementById("playTarget").addEventListener("click", () => playSequences(selectedSource?.targetSequenceId ? [selectedSource.targetSequenceId] : []));
+  document.getElementById("playPair").addEventListener("click", () => playSequences(sequenceIds(selectedSource)));
+  document.getElementById("quickPlay").addEventListener("click", () => playSequences(sequenceIds(selectedSource)));
+  document.getElementById("goToReview").addEventListener("click", () => document.getElementById("reviewSection").scrollIntoView({ behavior: "smooth", block: "start" }));
+  document.getElementById("stopPlayback").addEventListener("click", stopPlayback);
+  document.getElementById("addAnnotation").addEventListener("click", addAnnotation);
+  document.getElementById("exportDraft").addEventListener("click", exportDraft);
+  window.addEventListener("beforeprint", () => { document.body.classList.add("print-a4"); resizePlots(); });
+  window.addEventListener("afterprint", () => { resizePlots(); });
+</script>
+<script src="/web/interaction-timeline.js"></script>
+</body>
+</html>
